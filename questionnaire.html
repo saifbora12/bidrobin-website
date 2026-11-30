@@ -48,7 +48,7 @@
 </header>
 
 <main id="main">
-<section class="page-head"><div class="wrap"><h1>Client questionnaire</h1><p>This builds your Bid Library: the answers we reuse in every bid. It takes about 20 minutes. Rough answers are fine; we will ask if anything is unclear. Email any documents (policies, certificates, case studies) to hello@bidrobin.co.uk.</p></div></section>
+<section class="page-head"><div class="wrap"><h1>Client questionnaire</h1><p>This builds your Bid Library: the answers we reuse in every bid. It takes about 20 minutes. Rough answers are fine; we will ask if anything is unclear. Email any documents (policies, certificates, case studies) to hello@bidrobin.co.uk.</p><p>Want us to write a particular tender? Fill this in first, then send us a <a href="/bid-draft-brief.html">Bid Draft brief</a> for that tender.</p></div></section>
 <section style="padding-top:24px"><div class="wrap"><div style="max-width:820px">
 <form action="https://formsubmit.co/hello@bidrobin.co.uk" method="POST">
 <input type="hidden" name="_subject" value="New BidRobin client questionnaire">
@@ -61,6 +61,7 @@
 <label for="q5">Business address</label><input id="q5" name="address">
 <div class="row"><div><label for="q6">Years trading</label><input id="q6" name="years_trading"></div><div><label for="q7">Number of staff</label><input id="q7" name="staff"></div></div>
 <label for="q8">Annual turnover</label><select id="q8" name="turnover"><option>Under £250,000</option><option>£250,000 to £1m</option><option>£1m to £5m</option><option>Over £5m</option><option>Prefer to discuss</option></select>
+<label for="q24">Key people</label><textarea id="q24" name="key_people" placeholder="Directors, operations and contract managers: role, years in cleaning, qualifications such as BICSc, IOSH or NEBOSH"></textarea>
 <h2 class="qh">What you do and where</h2>
 <label for="q9">Services you offer</label><textarea id="q9" name="services" placeholder="For example: daily office cleaning, school cleaning, deep cleans, window cleaning up to 3 storeys"></textarea>
 <label for="q10">Areas you cover</label><input id="q10" name="areas" placeholder="Towns, counties or how far from your base">
@@ -72,10 +73,12 @@
 <div class="row"><div><label for="q13">Public liability cover</label><input id="q13" name="public_liability" placeholder="For example: £10m"></div><div><label for="q14">Employer's liability cover</label><input id="q14" name="employers_liability" placeholder="For example: £10m"></div></div>
 <h2 class="qh">Policies you have in writing</h2>
 <label class="check"><input type="checkbox" name="policies" value="Health and safety"><span>Health and safety</span></label><label class="check"><input type="checkbox" name="policies" value="Environmental"><span>Environmental</span></label><label class="check"><input type="checkbox" name="policies" value="Quality"><span>Quality</span></label><label class="check"><input type="checkbox" name="policies" value="Equality and diversity"><span>Equality and diversity</span></label><label class="check"><input type="checkbox" name="policies" value="Modern slavery"><span>Modern slavery</span></label><label class="check"><input type="checkbox" name="policies" value="Safeguarding"><span>Safeguarding</span></label><label class="check"><input type="checkbox" name="policies" value="Data protection (GDPR)"><span>Data protection (GDPR)</span></label><label class="check"><input type="checkbox" name="policies" value="Business continuity"><span>Business continuity</span></label><label class="check"><input type="checkbox" name="policies" value="COSHH assessments"><span>COSHH assessments</span></label>
+<label for="q25">Health and safety record</label><textarea id="q25" name="hs_record" placeholder="Any RIDDOR-reportable incidents, HSE notices or prosecutions in the last 3 years? 'None' is a fine answer."></textarea>
 <h2 class="qh">How you work</h2>
 <label for="q15">Staff recruitment, vetting and training</label><textarea id="q15" name="staff_vetting" placeholder="DBS checks, induction, training courses, supervision"></textarea>
 <label for="q16">Quality checks and complaints</label><textarea id="q16" name="quality" placeholder="Site audits, how often, how you handle a complaint"></textarea>
 <label for="q17">Equipment and products</label><textarea id="q17" name="equipment" placeholder="Eco-friendly products, microfibre systems, machinery"></textarea>
+<label for="q26">Environment</label><textarea id="q26" name="environment" placeholder="Vehicles, waste and recycling, water and chemical use, any carbon reduction plan"></textarea>
 <label for="q18">Taking on staff under TUPE</label><textarea id="q18" name="tupe" placeholder="Have you done it before? How do you handle the transfer?"></textarea>
 <h2 class="qh">Experience</h2>
 <p class="opt" style="margin-bottom:10px">Up to three contracts we can use as case studies: client type, sites, value, how long, and what went well. Tell us if a client can't be named.</p>
@@ -85,7 +88,7 @@
 <h2 class="qh">Social value</h2>
 <label for="q22">What you do for your community and staff</label><textarea id="q22" name="social_value" placeholder="Local hiring, apprentices, paying the Real Living Wage, charity work, cutting emissions"></textarea>
 <label for="q23">Anything else we should know?</label><textarea id="q23" name="other"></textarea>
-<label class="check"><input type="checkbox" name="confirm" value="yes" required><span>I confirm this information is accurate, and I agree to the <a href="/terms.html">terms of service</a>.</span></label>
+<label class="check"><input type="checkbox" name="confirm" value="yes" required><span>I confirm this information is accurate and I have permission to share any personal details in it, and I agree to the <a href="/terms.html">terms of service</a>.</span></label>
 <button class="btn" type="submit">Send my questionnaire</button>
 </form></div></div></section>
 </main>
