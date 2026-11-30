@@ -9,167 +9,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --navy:#2D4454;
-    --navy-2:#3C5869;
-    --slate:#4A5A66;
-    --mist:#F4EFE6;
-    --rule:#E2D9C8;
-    --robin:#EA892E;
-    --robin-dark:#A85A14;
-    --go:#1D7A4E;
-    --paper:#FEF9F2;
-    --gold:#B39E5B;
-    --btn-ink:#1E2F3B;
-    --max:1120px;
-  }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-  body{margin:0;font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--slate);background:var(--paper);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
-  a{color:var(--navy)}
-  :focus-visible{outline:3px solid var(--robin);outline-offset:3px;border-radius:2px}
-  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
-  h1,h2,h3{color:var(--navy);line-height:1.15;margin:0}
-  h1{font-size:clamp(2.2rem,5vw,3.6rem);font-weight:800;letter-spacing:-0.025em}
-  h2{font-size:clamp(1.7rem,3.2vw,2.4rem);font-weight:800;letter-spacing:-0.02em}
-  h3{font-size:1.15rem;font-weight:700}
-  p{margin:0 0 1em;max-width:62ch}
-  .skip{position:absolute;left:-999px}
-  .skip:focus{left:16px;top:16px;background:#fff;padding:8px 12px;z-index:10}
-
-  /* Header */
-  header.site{border-bottom:1px solid var(--rule);background:var(--paper);position:sticky;top:0;z-index:5}
-  .bar{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
-  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--navy);font-weight:800;font-size:1.3rem;letter-spacing:-0.02em}
-  .brand svg{width:44px;height:44px}
-  nav.links{display:flex;gap:28px;align-items:center}
-  nav.links a{text-decoration:none;font-weight:600;font-size:.95rem;color:var(--navy)}
-  nav.links a:hover{color:var(--robin-dark)}
-  .notice-wrap{position:relative;isolation:isolate}
-  .notice-wrap::before{content:"";position:absolute;z-index:-1;left:-48px;top:-56px;width:340px;height:340px;border:6px solid var(--gold);border-radius:50%;border-right-color:transparent;border-bottom-color:transparent;transform:rotate(-20deg)}
-  @media (max-width:560px){.notice-wrap::before{left:-16px;top:-40px;width:240px;height:240px}}
-  .btn{display:inline-block;background:var(--robin);color:var(--btn-ink);text-decoration:none;font-weight:700;padding:12px 20px;border-radius:6px;border:0;font:inherit;font-weight:700;cursor:pointer}
-  .btn:hover{background:#F29E4E}
-  .btn.ghost{background:transparent;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}
-  .btn.ghost:hover{background:var(--navy);color:#fff}
-  nav.links .btn{color:var(--btn-ink);padding:9px 16px}
-  @media (max-width:820px){nav.links a:not(.btn){display:none}}
-
-  /* Hero */
-  .hero{padding:72px 0 80px;background:linear-gradient(var(--mist),var(--mist)) no-repeat right top/38% 100%}
-  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
-  .hero p.lead{font-size:1.2rem;margin:22px 0 30px;max-width:34em}
-  .hero .actions{display:flex;gap:12px;flex-wrap:wrap}
-  .hero .small{font-size:.9rem;margin-top:18px;color:#5E6B74}
-  @media (max-width:560px){.notice{padding:22px 18px 18px}.notice dl{grid-template-columns:1fr;gap:0}.notice dd{margin-bottom:8px}}
-  @media (max-width:900px){.hero{background:var(--mist)}.hero-grid{grid-template-columns:1fr;gap:40px}}
-
-  /* The signature: a tender notice with a go/no-go verdict */
-  .notice{margin:0;background:#fff;border:1px solid var(--rule);border-top:6px solid var(--navy);border-radius:4px;padding:26px 26px 22px;box-shadow:0 18px 40px -24px rgba(45,68,84,.45);position:relative}
-  .notice .src{font-size:.82rem;color:#5E6B74;margin-bottom:10px}
-  .notice h3{font-size:1.25rem;margin-bottom:16px}
-  .notice dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0 0 18px;font-size:.95rem}
-  .notice dt{color:#5E6B74}
-  .notice dd{margin:0;color:var(--navy);font-weight:600;font-variant-numeric:tabular-nums}
-  .verdict{display:flex;gap:14px;align-items:flex-start;border-top:1px dashed var(--rule);padding-top:16px}
-  .stamp{flex:none;font-weight:800;color:var(--go);border:2.5px solid var(--go);border-radius:6px;padding:6px 12px;font-size:1.05rem;transform:rotate(-4deg);animation:stamp .5s .6s cubic-bezier(.2,1.6,.4,1) both}
-  @keyframes stamp{from{opacity:0;transform:rotate(-4deg) scale(1.6)}to{opacity:1;transform:rotate(-4deg) scale(1)}}
-  .verdict p{margin:0;font-size:.93rem}
-  .tag{position:absolute;top:-14px;right:18px;background:var(--robin);color:var(--btn-ink);font-size:.8rem;font-weight:700;padding:4px 10px;border-radius:4px}
-
-  section{padding:88px 0}
-  section.tint{background:var(--mist)}
-  .intro{max-width:720px;margin-bottom:44px}
-  .intro p{font-size:1.1rem;margin-top:14px}
-
-  /* Problem strip */
-  .strip{background:var(--navy);color:#E6E1D6;padding:48px 0}
-  .strip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
-  .strip strong{display:block;color:#fff;font-size:1.05rem;margin-bottom:6px}
-  .strip p{margin:0;font-size:.98rem}
-  @media (max-width:820px){.strip-grid{grid-template-columns:1fr;gap:24px}}
-
-  /* Steps: a real sequence */
-  ol.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;counter-reset:s;border-top:2px solid var(--navy)}
-  ol.steps li{counter-increment:s;padding:26px 24px 0 0}
-  ol.steps li::before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;margin:-45px 0 18px}
-  ol.steps h3{margin-bottom:8px}
-  ol.steps p{font-size:.96rem}
-  @media (max-width:900px){ol.steps{grid-template-columns:1fr 1fr;row-gap:36px}}
-  @media (max-width:560px){ol.steps{grid-template-columns:1fr;border-top:0;border-left:2px solid var(--navy);padding-left:26px}ol.steps li{padding:0}ol.steps li::before{margin:0 0 10px -45px}}
-
-  /* Prices: one list, not a card grid */
-  .prices{border:1px solid var(--rule);border-radius:6px;background:#fff;overflow:hidden}
-  .price-row{display:grid;grid-template-columns:1.1fr 2fr .9fr;gap:28px;padding:28px 30px;border-top:1px solid var(--rule);align-items:start}
-  .price-row:first-child{border-top:0}
-  .price-row.feature{background:#FBEFE0;box-shadow:inset 5px 0 0 var(--robin)}
-  .price-row h3{font-size:1.2rem}
-  .price-row .who{font-size:.9rem;color:#5E6B74;margin-top:4px}
-  .price-row p{margin:0;font-size:.98rem}
-  .amount{text-align:right;color:var(--navy);font-weight:800;font-size:1.6rem;font-variant-numeric:tabular-nums;line-height:1.1}
-  .amount span{display:block;font-size:.85rem;font-weight:500;color:#5E6B74;margin-top:4px}
-  .price-note{font-size:.92rem;margin-top:18px;color:#5E6B74}
-  @media (max-width:760px){.price-row{grid-template-columns:1fr;gap:10px}.amount{text-align:left}}
-
-  /* Example radar email */
-  .radar{display:grid;grid-template-columns:.8fr 1.2fr;gap:56px;align-items:start}
-  .mail{background:#fff;border:1px solid var(--rule);border-radius:6px;box-shadow:0 18px 40px -28px rgba(45,68,84,.5)}
-  .mail-head{padding:16px 22px;border-bottom:1px solid var(--rule);font-size:.9rem}
-  .mail-head b{color:var(--navy)}
-  .mail-body{padding:6px 22px 14px}
-  .item{display:grid;grid-template-columns:1fr auto;gap:6px 16px;padding:16px 0;border-bottom:1px solid var(--mist)}
-  .item:last-child{border-bottom:0}
-  .item h4{margin:0;color:var(--navy);font-size:1rem}
-  .item .meta{grid-column:1/-1;font-size:.88rem;color:#5E6B74;font-variant-numeric:tabular-nums}
-  .item .why{grid-column:1/-1;font-size:.92rem;margin:0}
-  .pill{font-size:.82rem;font-weight:700;padding:3px 9px;border-radius:4px;align-self:start;white-space:nowrap}
-  .pill.go{color:var(--go);background:#E3F2EA}
-  .pill.maybe{color:#8A5A00;background:#FBF0D9}
-  .pill.no{color:#8C1D10;background:#FBE6E2}
-  .disclaim{font-size:.85rem;color:#5E6B74;margin-top:12px}
-  @media (max-width:900px){.radar{grid-template-columns:1fr;gap:32px}}
-
-  /* FAQ */
-  .faq{max-width:820px}
-  details{border-top:1px solid var(--rule);padding:4px 0}
-  details:last-of-type{border-bottom:1px solid var(--rule)}
-  summary{cursor:pointer;list-style:none;padding:18px 40px 18px 0;font-weight:700;color:var(--navy);font-size:1.06rem;position:relative}
-  summary::-webkit-details-marker{display:none}
-  summary::after{content:"+";position:absolute;right:6px;top:12px;font-size:1.6rem;font-weight:400;color:var(--robin);transition:transform .2s}
-  details[open] summary::after{transform:rotate(45deg)}
-  details p{padding-right:40px}
-
-  /* Form */
-  .contact{display:grid;grid-template-columns:.85fr 1.15fr;gap:56px}
-  form{background:#fff;border:1px solid var(--rule);border-radius:6px;padding:30px}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media (max-width:560px){.row{grid-template-columns:1fr}}
-  label{display:block;font-weight:600;color:var(--navy);font-size:.93rem;margin-bottom:6px}
-  .opt{font-weight:400;color:#5E6B74}
-  input,select,textarea{width:100%;font:inherit;font-size:1rem;color:var(--navy);padding:11px 12px;border:1.5px solid var(--rule);border-radius:5px;background:#fff;margin-bottom:18px}
-  input:focus,select:focus,textarea:focus{border-color:var(--navy);outline:none;box-shadow:0 0 0 3px rgba(45,68,84,.15)}
-  textarea{min-height:110px;resize:vertical}
-  .check{display:flex;gap:10px;align-items:flex-start;font-weight:400;color:var(--slate);font-size:.92rem;margin-bottom:22px}
-  .check input{width:auto;margin:4px 0 0}
-  .hp{position:absolute;left:-9999px}
-  .contact ul{padding-left:20px;margin:0 0 1em}
-  .contact li{margin-bottom:6px}
-  @media (max-width:900px){.contact{grid-template-columns:1fr;gap:32px}}
-
-  footer{background:var(--navy);color:#D5D0C4;padding:44px 0;font-size:.9rem}
-  .foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
-  footer a{color:#fff}
-  footer p{margin:0 0 .4em}
-</style>
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="site">
   <div class="wrap bar">
-    <a class="brand" href="#top" aria-label="BidRobin home">
+    <a class="brand" href="/" aria-label="BidRobin home">
       <svg viewBox="225 245 540 540" aria-hidden="true"><path d="M330 600 A215 215 0 1 1 700 368" fill="none" stroke="#B39E5B" stroke-width="11" stroke-linecap="round"/>
 
 <path d="M505 648 H705 L752 690 V768 H505 Z" fill="#2D4454" stroke="#FEF9F2" stroke-width="10" stroke-linejoin="round"/>
@@ -190,12 +37,13 @@
       BidRobin
     </a>
     <nav class="links" aria-label="Main">
-      <a href="#how">How it works</a>
-      <a href="#prices">Prices</a>
-      <a href="#faq">Questions</a>
-      <a class="btn" href="#sample">Get a free sample</a>
+      <a href="/how-it-works.html">How it works</a>
+      <a href="/prices.html">Prices</a>
+      <a href="/prices.html#faq">Questions</a>
+      <a class="btn" href="/free-sample.html">Get a free sample</a>
     </nav>
   </div>
+  <nav class="mnav" aria-label="Main (mobile)"><a href="/how-it-works.html">How it works</a><a href="/prices.html">Prices</a><a href="/prices.html#faq">Questions</a></nav>
 </header>
 
 <main id="main">
@@ -205,8 +53,8 @@
       <h1>Public cleaning contracts, found and written for you.</h1>
       <p class="lead">Councils, schools and NHS trusts post cleaning and facilities contracts every week. BidRobin finds the ones that suit your firm, tells you which are worth bidding for, and writes the bid.</p>
       <div class="actions">
-        <a class="btn" href="#sample">Get 3 live tenders free</a>
-        <a class="btn ghost" href="#prices">See prices</a>
+        <a class="btn" href="/free-sample.html">Get 3 live tenders free</a>
+        <a class="btn ghost" href="/prices.html">See prices</a>
       </div>
       <p class="small">For cleaning, window cleaning, grounds and waste firms across the UK. No calls needed: it all works by email.</p>
     </div>
@@ -237,179 +85,11 @@
   </div>
 </div>
 
-<section id="how">
-  <div class="wrap">
-    <div class="intro">
-      <h2>How it works</h2>
-      <p>You run your business. We watch the tenders and do the writing. You check and sign off before anything is submitted.</p>
-    </div>
-    <ol class="steps">
-      <li><h3>Tell us what you want</h3><p>Your services, the areas you cover and the contract sizes you can handle. A short form, once.</p></li>
-      <li><h3>Get your weekly Tender Radar</h3><p>Every Monday: matched tenders, a plain-English summary of each, the deadline, and a go, maybe or no.</p></li>
-      <li><h3>Pick one to bid for</h3><p>Send us the tender pack. We check what's required and list every document you'll need.</p></li>
-      <li><h3>Get your draft bid</h3><p>Full written answers within 3 working days. You review, sign off and submit through the buyer's portal.</p></li>
-    </ol>
-  </div>
-</section>
-
-<section class="tint" id="prices">
-  <div class="wrap">
-    <div class="intro">
-      <h2>Prices</h2>
-      <p>Start with the weekly alerts. Add bid writing when a contract is worth going for.</p>
-    </div>
-    <div class="prices">
-      <div class="price-row">
-        <div><h3>Tender Radar</h3><div class="who">For firms that want to see every opportunity</div></div>
-        <p>A weekly email of tenders matched to your services, area and size, each with a summary, deadline and go/no-go score. Cancel any month.</p>
-        <div class="amount">£49<span>a month</span></div>
-      </div>
-      <div class="price-row">
-        <div><h3>Bid Library</h3><div class="who">Do this once, reuse it every time</div></div>
-        <p>We turn a short questionnaire into ready-made answers about your company, methods, health and safety, quality, social value and TUPE. Every future bid is faster.</p>
-        <div class="amount">£295<span>one-off</span></div>
-      </div>
-      <div class="price-row">
-        <div><h3>Bid Draft</h3><div class="who">For a contract you want to win</div></div>
-        <p>Full draft answers to one tender, a compliance checklist and notes on pricing, within 3 working days. Larger or multi-lot tenders are quoted first.</p>
-        <div class="amount">from £850<span>per tender</span></div>
-      </div>
-      <div class="price-row feature">
-        <div><h3>Bid Partner</h3><div class="who">For firms that bid regularly</div></div>
-        <p>Tender Radar, one Bid Draft every month and ongoing updates to your Bid Library. The best value if you plan to bid more than a few times a year.</p>
-        <div class="amount">£399<span>a month</span></div>
-      </div>
-    </div>
-    <p class="price-note">No VAT is charged. We invoice by email and you pay by bank transfer.</p>
-  </div>
-</section>
-
-<section id="radar">
-  <div class="wrap radar">
-    <div>
-      <h2>What your Tender Radar looks like</h2>
-      <p style="margin-top:14px">Every tender is checked against your profile, so you only read the ones that matter. Each gets a clear verdict and the reason behind it.</p>
-      <p>We use the official government sources, Find a Tender and Contracts Finder, so nothing is missed and nothing is out of date.</p>
-      <a class="btn" href="#sample">Get a free sample for your area</a>
-    </div>
-    <div>
-      <div class="mail" aria-label="Example Tender Radar email">
-        <div class="mail-head"><b>Your Tender Radar</b>, week of Monday 7 December<br>3 new matches for general and school cleaning, Greater Manchester and Lancashire</div>
-        <div class="mail-body">
-          <div class="item">
-            <h4>Cleaning services for a primary school trust (4 schools)</h4><span class="pill go">Go</span>
-            <div class="meta">£120,000 over 3 years &nbsp;|&nbsp; Closes 12:00, 14 Jan</div>
-            <p class="why">Right size and area. You'll need two school references and enhanced DBS for all staff.</p>
-          </div>
-          <div class="item">
-            <h4>Window cleaning, council housing blocks</h4><span class="pill maybe">Maybe</span>
-            <div class="meta">£45,000 a year &nbsp;|&nbsp; Closes 12:00, 22 Dec</div>
-            <p class="why">Good fit, but it needs IPAF-trained staff for high-level work. Worth it if you can subcontract that part.</p>
-          </div>
-          <div class="item">
-            <h4>Hospital soft facilities management framework</h4><span class="pill no">No</span>
-            <div class="meta">£4.2m over 4 years &nbsp;|&nbsp; Closes 17:00, 9 Jan</div>
-            <p class="why">Requires £2m annual turnover and clinical cleaning accreditation. Skip this one.</p>
-          </div>
-        </div>
-      </div>
-      <p class="disclaim">An illustrative example. Real Radars list live tenders with links to the official notices.</p>
-    </div>
-  </div>
-</section>
-
-<section class="tint" id="faq">
-  <div class="wrap"><div class="faq">
-    <h2 style="margin-bottom:28px">Questions</h2>
-    <details>
-      <summary>Can you guarantee we'll win?</summary>
-      <p>No one honestly can. Price, other bidders and the buyer's scoring are outside anyone's control. What we can do is make sure you see the right tenders, skip the wrong ones, and submit clear, complete answers that score well.</p>
-    </details>
-    <details>
-      <summary>Do you use AI to write bids?</summary>
-      <p>Yes. We use AI to draft, and every bid is checked by a person before it reaches you. We only use facts you give us: we never invent accreditations, case studies or figures. Some buyers ask whether AI helped prepare a bid. Answer that honestly; we'll tell you exactly how your draft was made.</p>
-    </details>
-    <details>
-      <summary>Who submits the bid?</summary>
-      <p>You do. The bid is in your company's name, so you check it, sign off and upload it to the buyer's portal. We give you a checklist so nothing is missed.</p>
-    </details>
-    <details>
-      <summary>Which areas and services do you cover?</summary>
-      <p>Anywhere in the UK. We specialise in commercial cleaning, school and office cleaning, window cleaning, grounds maintenance and waste. If your work is close to these, ask.</p>
-    </details>
-    <details>
-      <summary>How do payments and cancelling work?</summary>
-      <p>We invoice by email and you pay by bank transfer. Tender Radar and Bid Partner are monthly: cancel by email before your next month starts. Bid Drafts are invoiced when we agree to take on the tender.</p>
-    </details>
-    <details>
-      <summary>Is my information kept private?</summary>
-      <p>Yes. Your documents are used only to write your bids and are never shared with other clients. See our <a href="privacy.html">privacy notice</a>.</p>
-    </details>
-  </div></div>
-</section>
-
-<section id="sample">
-  <div class="wrap contact">
-    <div>
-      <h2>Get 3 live tenders free</h2>
-      <p style="margin-top:14px">Tell us what you do and where. Within 2 working days we'll email you three live tenders that fit, each with our verdict.</p>
-      <ul>
-        <li>No cost and no obligation</li>
-        <li>No sales calls: everything by email</li>
-        <li>Replies from hello@bidrobin.co.uk</li>
-      </ul>
-    </div>
-    <form action="https://formsubmit.co/hello@bidrobin.co.uk" method="POST">
-      <input type="hidden" name="_subject" value="New BidRobin sample request">
-      <input type="hidden" name="_template" value="table">
-      <input type="hidden" name="_next" value="https://bidrobin.co.uk/thanks.html">
-      <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <div class="row">
-        <div><label for="name">Your name</label><input id="name" name="name" required autocomplete="name"></div>
-        <div><label for="company">Company name</label><input id="company" name="company" required autocomplete="organization"></div>
-      </div>
-      <div class="row">
-        <div><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email"></div>
-        <div><label for="phone">Phone <span class="opt">(optional)</span></label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
-      </div>
-      <div class="row">
-        <div>
-          <label for="service">Main service</label>
-          <select id="service" name="service" required>
-            <option value="">Choose one</option>
-            <option>Commercial and office cleaning</option>
-            <option>School and education cleaning</option>
-            <option>Healthcare cleaning</option>
-            <option>Window cleaning</option>
-            <option>Grounds maintenance</option>
-            <option>Waste and recycling</option>
-            <option>Other facilities services</option>
-          </select>
-        </div>
-        <div>
-          <label for="region">Main area</label>
-          <select id="region" name="region" required>
-            <option value="">Choose one</option>
-            <option>North West</option><option>North East</option><option>Yorkshire and the Humber</option>
-            <option>East Midlands</option><option>West Midlands</option><option>East of England</option>
-            <option>London</option><option>South East</option><option>South West</option>
-            <option>Wales</option><option>Scotland</option><option>Northern Ireland</option>
-          </select>
-        </div>
-      </div>
-      <label for="size">Largest contract you could take on</label>
-      <select id="size" name="contract_size">
-        <option>Up to £50,000 a year</option>
-        <option>£50,000 to £150,000 a year</option>
-        <option>£150,000 to £500,000 a year</option>
-        <option>Over £500,000 a year</option>
-        <option>Not sure</option>
-      </select>
-      <label for="msg">Anything else? <span class="opt">(optional)</span></label>
-      <textarea id="msg" name="message" placeholder="For example: accreditations you hold, or a tender you're already looking at"></textarea>
-      <label class="check"><input type="checkbox" name="privacy_agreed" value="yes" required><span>I agree to BidRobin using these details to reply to me, as set out in the <a href="privacy.html">privacy notice</a>.</span></label>
-      <button class="btn" type="submit">Send me 3 free tenders</button>
-    </form>
+<section>
+  <div class="wrap home-links">
+    <a href="/how-it-works.html"><h3>How it works</h3><p>Four simple steps, and what your weekly Tender Radar email looks like.</p><span>See how it works</span></a>
+    <a href="/prices.html"><h3>Prices</h3><p>Tender alerts from £49 a month. Bid writing from £850 per tender.</p><span>See prices</span></a>
+    <a href="/prices.html#faq"><h3>Questions</h3><p>Guarantees, AI, who submits the bid, payments and privacy.</p><span>Read the answers</span></a>
   </div>
 </section>
 </main>
@@ -421,7 +101,7 @@
       <p>Email: <a href="mailto:hello@bidrobin.co.uk">hello@bidrobin.co.uk</a></p>
     </div>
     <div>
-      <p><a href="privacy.html">Privacy notice</a></p>
+      <p><a href="/privacy.html">Privacy notice</a></p>
       <p>Tender data from Find a Tender and Contracts Finder, under the Open Government Licence v3.0.</p>
     </div>
   </div>
