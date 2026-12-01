@@ -98,6 +98,7 @@
   .price-row p{margin:0;font-size:.98rem}
   .amount{text-align:right;color:var(--navy);font-weight:800;font-size:1.6rem;font-variant-numeric:tabular-nums;line-height:1.1}
   .amount span{display:block;font-size:.85rem;font-weight:500;color:#5E6B74;margin-top:4px}
+  .amount .offer{display:inline-block;margin-top:10px;padding:6px 10px;border-radius:6px;background:#FBEFE0;color:var(--navy);font-size:.82rem;font-weight:700;line-height:1.35;text-align:left}
   .price-note{font-size:.92rem;margin-top:18px;color:#5E6B74}
   @media (max-width:760px){.price-row{grid-template-columns:1fr;gap:10px}.amount{text-align:left}}
 
