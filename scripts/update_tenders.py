@@ -1,0 +1,727 @@
+#!/usr/bin/env python3
+"""Refresh the live cleaning tender lists and rebuild the city tender pages.
+
+Run weekly by .github/workflows/update-tenders.yml. Standard library only.
+
+  python3 scripts/update_tenders.py            # fetch new notices, then build
+  python3 scripts/update_tenders.py --no-fetch # rebuild pages from data/tenders.json
+
+Data: Find a Tender (OCDS API) and Contracts Finder (search API), both
+published under the Open Government Licence v3.0.
+"""
+import datetime as dt
+import html
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, "data", "tenders.json")
+OUT_DIR = os.path.join(ROOT, "cleaning-tenders")
+SITE = "https://bidrobin.co.uk"
+
+# Set to False once three firms have taken the £595 launch offer.
+LAUNCH_OFFER = True
+
+FTS_API = "https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages"
+CF_API = "https://www.contractsfinder.service.gov.uk/api/rest/2/search_notices/json"
+UA = "BidRobin tender pages (+https://bidrobin.co.uk)"
+LOOKBACK_DAYS = 75
+
+CLEAN_WORDS = re.compile(r"\bcleaning\b|\bcleaners?\b|janitorial|window clean|washroom|hygiene services", re.I)
+NOT_SERVICES = re.compile(r"^supply\b|\bsupply and delivery\b|\b(supply of|purchase of|provision of cleaning (materials|products|consumables|equipment)|cleaning (materials|products|consumables|chemicals|equipment|machines?))\b", re.I)
+STANDING = re.compile(r"dynamic purchasing|\bDPS\b|framework agreement|approved list", re.I)
+EXCLUDE_WORDS = re.compile(r"legionella|water quality|drain|sewer|gully|gullies|street cleansing|road sweep|graffiti|asbestos|vehicle wash|duct", re.I)
+
+# ---------------------------------------------------------------- areas
+# nuts: delivery (or buyer) NUTS codes that count as the city.
+# pc: buyer postcode areas that count as the city when the notice has no
+#     specific delivery location of its own.
+# region: the region shown underneath as "more nearby".
+REGIONS = {
+    "UKC": "North East", "UKD": "North West", "UKE": "Yorkshire and the Humber",
+    "UKF": "East Midlands", "UKG": "West Midlands", "UKH": "East of England",
+    "UKI": "London", "UKJ": "South East", "UKK": "South West", "UKL": "Wales",
+    "UKM": "Scotland", "UKN": "Northern Ireland",
+}
+CF_REGION = {v.lower(): k for k, v in REGIONS.items()}
+CF_REGION["yorkshire and the humber"] = "UKE"
+
+AREAS = [
+    dict(slug="london", name="London", area="Greater London", nuts=["UKI"],
+         pc="E EC N NW SE SW W WC BR CR DA EN HA IG KT RM SM TW UB",
+         region=["UKJ", "UKH"], region_name="the South East and East of England",
+         buyers="the 32 London boroughs and the City of London, NHS trusts, universities, the Greater London Authority group, housing associations and central government departments",
+         note="London has more public sector cleaning contracts than anywhere else in the UK, but many are large multi-site deals. Smaller firms do best on single-borough, single-building or school contracts, or as a named subcontractor."),
+    dict(slug="manchester", name="Manchester", area="Greater Manchester", nuts=["UKD3"],
+         pc="M BL OL SK WN", region=["UKD"], region_name="the North West",
+         buyers="the ten Greater Manchester councils, NHS trusts, universities and colleges, academy trusts, Transport for Greater Manchester and housing associations",
+         note="Greater Manchester buyers often split cleaning by borough or building type, which suits local firms with references in schools, offices or health premises."),
+    dict(slug="birmingham", name="Birmingham", area="the West Midlands", nuts=["UKG3"],
+         pc="B WS WV DY CV", region=["UKG"], region_name="the wider West Midlands",
+         buyers="Birmingham City Council and the other West Midlands councils, NHS trusts, colleges and universities, academy trusts and housing associations",
+         note="The West Midlands has a steady flow of school, college and housing cleaning contracts. Buyers here often ask for social value commitments tied to local jobs."),
+    dict(slug="leeds", name="Leeds", area="West Yorkshire", nuts=["UKE4"],
+         pc="LS BD HX HD WF", region=["UKE"], region_name="Yorkshire and the Humber",
+         buyers="Leeds, Bradford, Calderdale, Kirklees and Wakefield councils, NHS trusts, universities, academy trusts and housing associations",
+         note="West Yorkshire buyers often run cleaning through frameworks such as YPO, so it pays to watch for both direct tenders and framework call-offs."),
+    dict(slug="liverpool", name="Liverpool", area="Merseyside", nuts=["UKD7"],
+         pc="L CH", region=["UKD"], region_name="the North West",
+         buyers="Liverpool City Council and the other Merseyside councils, NHS trusts, universities, academy trusts and housing associations",
+         note="Merseyside contracts are often smaller and single-site, which suits local firms bidding for their first public sector work."),
+    dict(slug="sheffield", name="Sheffield", area="South Yorkshire", nuts=["UKE3"],
+         pc="S DN", region=["UKE"], region_name="Yorkshire and the Humber",
+         buyers="Sheffield, Rotherham, Barnsley and Doncaster councils, NHS trusts, universities, academy trusts and housing providers",
+         note="South Yorkshire buyers frequently tender school and leisure centre cleaning, where clear staffing plans and term-time cover win marks."),
+    dict(slug="newcastle", name="Newcastle", area="Tyneside and the North East", nuts=["UKC2"],
+         pc="NE SR", region=["UKC"], region_name="the wider North East",
+         buyers="Newcastle, Gateshead, North and South Tyneside, Sunderland and Northumberland councils, NHS trusts, universities and housing associations",
+         note="North East buyers often weight social value heavily, so local employment and apprenticeship commitments can make the difference."),
+    dict(slug="nottingham", name="Nottingham", area="Nottinghamshire", nuts=["UKF14", "UKF15", "UKF16"],
+         pc="NG", region=["UKF"], region_name="the East Midlands",
+         buyers="Nottingham City Council, Nottinghamshire County Council and the district councils, NHS trusts, universities and academy trusts",
+         note="Nottinghamshire district councils regularly tender office, public toilet and community building cleaning at values small firms can handle."),
+    dict(slug="leicester", name="Leicester", area="Leicestershire", nuts=["UKF2"],
+         pc="LE", region=["UKF"], region_name="the East Midlands",
+         buyers="Leicester City Council, Leicestershire County Council and the district councils, NHS trusts, universities and academy trusts",
+         note="Leicestershire buyers often use ESPO frameworks as well as direct tenders, so both are worth watching."),
+    dict(slug="bristol", name="Bristol", area="Bristol and Bath", nuts=["UKK11", "UKK12"],
+         pc="BS BA", region=["UKK"], region_name="the South West",
+         buyers="Bristol City Council, Bath and North East Somerset, North Somerset and South Gloucestershire councils, NHS trusts, universities and housing associations",
+         note="Bristol buyers put a strong emphasis on environmental standards, so greener products and low-emission travel between sites are worth showing."),
+    dict(slug="cardiff", name="Cardiff", area="Cardiff and South East Wales", nuts=["UKL22", "UKL21", "UKL16"],
+         pc="CF NP", region=["UKL"], region_name="the rest of Wales",
+         buyers="Cardiff, Newport and the Vale of Glamorgan councils, NHS Wales health boards, universities, colleges and the Welsh Government",
+         note="Welsh buyers often publish on Sell2Wales as well as Find a Tender, and many ask about Welsh language provision and the Well-being of Future Generations Act."),
+    dict(slug="glasgow", name="Glasgow", area="Glasgow and the West of Scotland", nuts=["UKM8"],
+         pc="G PA ML", region=["UKM"], region_name="the rest of Scotland",
+         buyers="Glasgow City Council and the surrounding councils, NHS Greater Glasgow and Clyde, universities, colleges and housing associations",
+         note="Scottish buyers publish on Public Contracts Scotland, and most ask for community benefits, the Scottish version of social value."),
+    dict(slug="edinburgh", name="Edinburgh", area="Edinburgh and the Lothians", nuts=["UKM75", "UKM73", "UKM78"],
+         pc="EH", region=["UKM"], region_name="the rest of Scotland",
+         buyers="the City of Edinburgh Council, the Lothian councils, NHS Lothian, universities, colleges and Scottish Government bodies",
+         note="Edinburgh has many government and university buildings, so security-cleared staff and out-of-hours cleaning are common requirements."),
+    dict(slug="belfast", name="Belfast", area="Belfast and Northern Ireland", nuts=["UKN"],
+         pc="BT", region=[], region_name="",
+         buyers="Belfast City Council and the other Northern Ireland councils, health and social care trusts, the Education Authority, universities and housing bodies",
+         note="Northern Ireland buyers mostly publish on eTendersNI, with larger contracts also on Find a Tender."),
+]
+
+
+PC_REGION = {}
+for _a in AREAS:
+    for _p in _a["pc"].split():
+        PC_REGION.setdefault(_p, _a["nuts"][0][:3])
+for _reg, _pcs in {
+    "UKC": "DL TS DH", "UKD": "PR BB FY LA CW WA CA", "UKE": "YO HU HG",
+    "UKF": "NN DE LN", "UKG": "ST TF WR HR SY", "UKH": "CB CO IP NR PE CM SS LU AL SG WD",
+    "UKJ": "BN CT ME TN GU RG OX MK SO PO HP SL RH", "UKK": "PL TR EX TQ TA DT BH SP SN GL",
+    "UKL": "SA LL LD", "UKM": "AB DD KY FK PH IV KW DG TD KA HS ZE",
+}.items():
+    for _p in _pcs.split():
+        PC_REGION.setdefault(_p, _reg)
+
+
+def now_utc():
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def parse_dt(s):
+    if not s:
+        return None
+    try:
+        d = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=dt.timezone.utc)
+        return d
+    except ValueError:
+        return None
+
+
+# ---------------------------------------------------------------- fetching
+def http_get_json(url, data=None, tries=8):
+    for attempt in range(tries):
+        req = urllib.request.Request(url, data=data, headers={
+            "User-Agent": UA, "Accept": "application/json",
+            **({"Content-Type": "application/json"} if data else {})})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 429 or e.code >= 500:
+                wait = int(e.headers.get("Retry-After") or 30) + 2
+                print(f"  HTTP {e.code}, waiting {wait}s", flush=True)
+                time.sleep(wait)
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError) as e:
+            print(f"  network error {e}, retrying", flush=True)
+            time.sleep(10 * (attempt + 1))
+    raise RuntimeError(f"gave up on {url}")
+
+
+def is_cleaning_cpv(c):
+    # 9091 cleaning services, 90900000 cleaning and sanitation, 90921 disinfection.
+    # Leaves out pest control, tank, chimney and street cleaning.
+    if c.startswith(("90913", "90915")):
+        return False
+    return c.startswith("9091") or c == "90900000" or c.startswith("90921")
+
+
+def is_cleaning(title, desc, cpvs):
+    title = title or ""
+    if EXCLUDE_WORDS.search(title) or STANDING.search(title):
+        return False
+    if any(is_cleaning_cpv(c) for c in cpvs):
+        return not NOT_SERVICES.search(title)
+    if cpvs and cpvs[0].startswith("3"):
+        return False  # main classification is goods
+    return bool(CLEAN_WORDS.search(title)) and not NOT_SERVICES.search(title)
+
+
+def compact_fts(rel):
+    """Reduce an OCDS release to the fields the pages use."""
+    t = rel.get("tender") or {}
+    cpvs = [t.get("classification", {}).get("id")]
+    for it in t.get("items") or []:
+        cpvs += [c.get("id") for c in it.get("additionalClassifications") or []]
+    cpvs = [c for c in cpvs if c]
+    buyer = next((p for p in rel.get("parties") or [] if "buyer" in (p.get("roles") or [])), {})
+    deliv = []
+    for it in t.get("items") or []:
+        for a in it.get("deliveryAddresses") or []:
+            if a.get("region"):
+                deliv.append(a["region"])
+    for a in t.get("deliveryAddresses") or []:
+        if a.get("region"):
+            deliv.append(a["region"])
+    val = t.get("value") or {}
+    return {
+        "src": "fts", "ocid": rel.get("ocid"), "id": rel.get("id"), "date": rel.get("date"),
+        "tags": rel.get("tag") or [], "title": t.get("title"),
+        "desc": (t.get("description") or "")[:600], "status": t.get("status"),
+        "end": (t.get("tenderPeriod") or {}).get("endDate"),
+        "val": val.get("amount"), "valGross": val.get("amountGross"), "cur": val.get("currency"),
+        "buyer": buyer.get("name"), "addr": buyer.get("address") or {},
+        "deliv": deliv, "cpvs": cpvs, "lots": len(t.get("lots") or []),
+    }
+
+
+def merge(old, new):
+    """Newer release wins, but keep earlier values for fields it leaves out."""
+    if not old:
+        return new
+    a, b = (old, new) if (old.get("date") or "") <= (new.get("date") or "") else (new, old)
+    out = dict(a)
+    for k, v in b.items():
+        if v not in (None, "", [], {}):
+            out[k] = v
+    out["first"] = min(filter(None, [old.get("first") or old.get("date"), new.get("first") or new.get("date")]))
+    return out
+
+
+def fetch_fts(state):
+    since = parse_dt(state.get("fts_from"))
+    floor = now_utc() - dt.timedelta(days=LOOKBACK_DAYS)
+    start = max(since - dt.timedelta(days=2), floor) if since else floor
+    run_started = now_utc()
+    url = f"{FTS_API}?limit=100&updatedFrom={start.strftime('%Y-%m-%dT%H:%M:%S')}"
+    tenders, dead = state["tenders"], set(state.get("dead") or [])
+    pages = 0
+    print(f"Find a Tender from {start:%Y-%m-%d %H:%M}", flush=True)
+    while url:
+        j = http_get_json(url)
+        pages += 1
+        for rel in j.get("releases") or []:
+            tags = rel.get("tag") or []
+            ocid = rel.get("ocid")
+            if any(re.search(r"award|contract|Cancellation", x) for x in tags):
+                dead.add(ocid)
+                tenders.pop(ocid, None)
+                continue
+            if ocid in dead or not any(x in ("tender", "tenderUpdate") for x in tags):
+                continue
+            c = compact_fts(rel)
+            if ocid in tenders or is_cleaning(c["title"], c["desc"], c["cpvs"]):
+                tenders[ocid] = merge(tenders.get(ocid), c)
+        url = (j.get("links") or {}).get("next")
+        if pages % 25 == 0:
+            print(f"  {pages} pages, {len(tenders)} tenders kept", flush=True)
+        time.sleep(1.0)
+    state["fts_from"] = run_started.strftime("%Y-%m-%dT%H:%M:%SZ")
+    state["dead"] = sorted(d for d in dead if d)[-20000:]
+    print(f"Find a Tender done: {pages} pages", flush=True)
+
+
+CF_CPVS = ["90910000", "90911000", "90911100", "90911200", "90911300", "90919000",
+           "90919100", "90919200", "90919300", "79993100"]
+
+
+def fetch_cf(state):
+    found = {}
+    for crit in ({"cpvCodes": CF_CPVS}, {"keyword": "cleaning"}, {"keyword": "cleaners"}):
+        body = {"searchCriteria": {"types": ["Contract"], "statuses": ["Open"], **crit}, "size": 1000}
+        j = http_get_json(CF_API, data=json.dumps(body).encode())
+        for n in j.get("noticeList") or []:
+            found[n["item"]["id"]] = n["item"]
+        time.sleep(2)
+    state["cf"] = parse_cf(found.values())
+    print(f"Contracts Finder: {len(state['cf'])} open cleaning notices", flush=True)
+
+
+def parse_cf(items):
+    out = {}
+    for it in items:
+        title = html.unescape(it.get("title") or "")
+        desc = html.unescape(it.get("description") or "")
+        cpvs = (it.get("cpvCodesExtended") or it.get("cpvCodes") or "").replace(",", " ").split()
+        if not is_cleaning(title, desc, cpvs):
+            continue
+        if STANDING.search(title) or STANDING.search(desc[:400]):
+            continue  # standing supplier lists, not a contract to bid for this week
+        regions = [CF_REGION.get(r.strip().lower()) for r in (it.get("regionText") or it.get("region") or "").split(",")]
+        regions = [r for r in regions if r]
+        if len(regions) > 3:
+            regions = []
+        key = "cf-" + it["id"]
+        out[key] = {
+            "src": "cf", "ocid": key, "id": it["id"], "date": it.get("publishedDate"),
+            "title": title, "desc": desc[:600], "status": "active", "end": it.get("deadlineDate"),
+            "val": it.get("valueHigh") or it.get("valueLow") or None, "valGross": None, "cur": "GBP",
+            "buyer": html.unescape(it.get("organisationName") or ""),
+            "addr": {"postalCode": it.get("postcode") or ""}, "deliv": regions, "cpvs": cpvs,
+            "sme": it.get("isSuitableForSme"),
+        }
+    return out
+
+
+# ---------------------------------------------------------------- shaping
+def norm(s):
+    s = re.sub(r"^\s*[A-Z]{1,5}[0-9][\w/.-]*\s*[-:~]\s*", "", s or "")  # leading reference, e.g. "CA18695 - "
+    return re.sub(r"[^a-z0-9]", "", s.lower())[:60]
+
+
+def live_tenders(state):
+    now = now_utc()
+    dead = set(state.get("dead") or [])
+    rows, seen = [], set()
+    pool = list(state["tenders"].values()) + list((state.get("cf") or {}).values())
+    pool.sort(key=lambda r: 0 if r.get("src", "fts") == "fts" else 1)
+    for r in pool:
+        if r["ocid"] in dead:
+            continue
+        end = parse_dt(r.get("end"))
+        if not end or end < now or end > now + dt.timedelta(days=365):
+            continue  # closed, or a long-running standing list
+        if STANDING.search(r.get("title") or ""):
+            continue
+        if r.get("status") not in (None, "active"):
+            continue
+        if any(d and not d.startswith("UK") for d in r.get("deliv") or []) and not any(
+                (d or "").startswith("UK") for d in r.get("deliv") or []):
+            continue  # delivered overseas
+        if not is_cleaning(r.get("title"), r.get("desc"), r.get("cpvs") or []):
+            continue
+        k = norm(r.get("title")) + norm(r.get("buyer"))[:20]
+        if k in seen:
+            continue
+        seen.add(k)
+        rows.append(r)
+    rows.sort(key=lambda r: r["end"])
+    return rows
+
+
+def pc_area(r):
+    m = re.match(r"\s*([A-Za-z]{1,2})\d", (r.get("addr") or {}).get("postalCode") or "")
+    return m.group(1).upper() if m else ""
+
+
+def locs(r):
+    out = [d.upper() for d in r.get("deliv") or [] if d and d.upper().startswith("UK") and len(d) > 2]
+    if not out:
+        reg = ((r.get("addr") or {}).get("region") or "").upper()
+        if reg.startswith("UK") and len(reg) > 2:
+            out = [reg]
+        elif PC_REGION.get(pc_area(r)):
+            out = [PC_REGION[pc_area(r)]]
+    return out
+
+
+def in_city(r, a):
+    ls = locs(r)
+    if any(l.startswith(n) for l in ls for n in a["nuts"]):
+        return True
+    pc_match = pc_area(r) in a["pc"].split()
+    # A broader code that contains the city (e.g. UKK1 for Bristol) counts if the buyer is local.
+    if pc_match and any(n.startswith(l) for l in ls if len(l) >= 4 for n in a["nuts"]):
+        return True
+    if any(len(l) >= 4 for l in ls):
+        return False  # specific places elsewhere
+    home = a["nuts"][0][:3]
+    return pc_match and (not ls or home in ls)
+
+
+def in_region(r, a):
+    return any(l.startswith(p) for l in locs(r) for p in a["region"])
+
+
+def region_of(r):
+    ls = locs(r)
+    regs = {l[:3] for l in ls if l[:3] in REGIONS}
+    if len(regs) == 1:
+        return regs.pop()
+    return None if regs else "UK"
+
+
+# ---------------------------------------------------------------- html
+def esc(s):
+    return html.escape(s or "", quote=True)
+
+
+def money(r):
+    v = r.get("val")
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return "Value not stated"
+    if v <= 1:
+        return "Value not stated"
+    if v >= 1_000_000:
+        s = f"£{v / 1_000_000:.2f}".rstrip("0").rstrip(".") + "m"
+    elif v >= 10_000:
+        s = f"£{v / 1000:,.0f}k"
+    else:
+        s = f"£{v:,.0f}"
+    return s + (" exc VAT" if r.get("valGross") and float(r["valGross"]) > v else "")
+
+
+def fmt_date(s, with_time=True):
+    d = parse_dt(s)
+    if not d:
+        return ""
+    d = d.astimezone(dt.timezone(dt.timedelta(0)))  # notices are UK time; close enough for listing
+    out = f"{d.day} {d:%b %Y}"
+    if with_time and (d.hour or d.minute) and not (d.hour == 23 and d.minute == 59):
+        out += f", {d:%H:%M}"
+    return out
+
+
+def link(r):
+    if r.get("src") == "cf":
+        return f"https://www.contractsfinder.service.gov.uk/Notice/{r['id']}", "Contracts Finder"
+    return f"https://www.find-tender.service.gov.uk/Notice/{r['id']}", "Find a Tender"
+
+
+def where(r):
+    loc = (r.get("addr") or {}).get("locality") or ""
+    reg = region_of(r)
+    regname = REGIONS.get(reg, "UK-wide" if reg == "UK" else "")
+    if loc and regname and loc.lower() not in regname.lower():
+        return f"{loc}, {regname}"
+    return loc or regname or "See notice"
+
+
+def summary(r):
+    d = re.sub(r"\s+", " ", r.get("desc") or "").strip()
+    if not d or norm(d)[:40] == norm(r.get("title"))[:40]:
+        return ""
+    if len(d) > 220:
+        d = d[:220].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
+    return d
+
+
+def tender_card(r):
+    href, src = link(r)
+    days = (parse_dt(r["end"]) - now_utc()).days
+    soon = f'<span class="pill maybe">Closes in {days} day{"s" if days != 1 else ""}</span>' if days < 10 else \
+        '<span class="pill go">Open</span>'
+    s = summary(r)
+    return f"""      <li class="item">
+        <h3>{esc(r['title'])}</h3>{soon}
+        <div class="meta">{esc(r.get('buyer'))} &nbsp;|&nbsp; {esc(where(r))} &nbsp;|&nbsp; {esc(money(r))} &nbsp;|&nbsp; Closes {esc(fmt_date(r['end']))}</div>
+        {f'<p class="why">{esc(s)}</p>' if s else ''}
+        <a class="src" href="{href}" rel="nofollow noopener" target="_blank">Official notice on {src}<span class="vh"> (opens in a new tab)</span></a>
+      </li>"""
+
+
+def tender_list(rows):
+    return '    <ul class="tlist mail-body">\n' + "\n".join(tender_card(r) for r in rows) + "\n    </ul>"
+
+
+def page_shell(title, desc, path, body, jsonld=None):
+    tpl = open(os.path.join(ROOT, "newsletter.html"), encoding="utf-8").read()
+    head, rest = tpl.split("<title>", 1)
+    rest = rest.split("\n", 2)[2]  # drop the template's title and description lines
+    top, _ = rest.split('<main id="main">', 1)
+    foot = tpl.split("</main>", 1)[1]
+    url = SITE + path
+    extra = (f'<link rel="canonical" href="{url}">\n'
+             f'<meta property="og:type" content="website">\n'
+             f'<meta property="og:title" content="{esc(title)}">\n'
+             f'<meta property="og:description" content="{esc(desc)}">\n'
+             f'<meta property="og:url" content="{url}">\n'
+             f'<meta name="robots" content="index,follow,max-snippet:-1">\n')
+    if jsonld:
+        extra += '<script type="application/ld+json">' + json.dumps(jsonld, ensure_ascii=False) + "</script>\n"
+    return (f"{head}<title>{esc(title)}</title>\n<meta name=\"description\" content=\"{esc(desc)}\">\n"
+            f"{extra}{top}<main id=\"main\">\n{body}\n</main>{foot}")
+
+
+def signup(tag):
+    return f"""    <form class="cta-form" action="https://buttondown.com/api/emails/embed-subscribe/bidrobinuk" method="post" target="_blank">
+      <input type="hidden" name="embed" value="1">
+      <input type="hidden" name="tag" value="{tag}">
+      <h2 class="qh">Get new cleaning tenders every Monday, free</h2>
+      <p class="small">Five open public sector cleaning and facilities tenders, each with the buyer, value, closing date, official link and a one-line verdict on who it suits.</p>
+      <label for="bd-email">Work email</label>
+      <input id="bd-email" name="email" type="email" required autocomplete="email">
+      <label class="check"><input type="checkbox" name="consent" value="yes" required><span>Yes, send me the free weekly Cleaning Tenders This Week email. I can unsubscribe at any time. See the <a href="/privacy.html">privacy notice</a>.</span></label>
+      <button class="btn" type="submit">Subscribe free</button>
+    </form>"""
+
+
+def offers():
+    offer = ("<p><strong>Launch offer:</strong> our first 3 clients pay £595 for their first Bid Draft instead of £850. "
+             "Same scope, first draft in 3 working days, one per firm.</p>") if LAUNCH_OFFER else \
+        "<p>Bid Drafts are from £850 per tender, with a first draft in 3 working days.</p>"
+    return f"""  <div class="offer-grid">
+    <div class="offer-card">
+      <h3>Lost a cleaning tender?</h3>
+      <p>Send us the bid and we'll email a free one-page note on where the marks went and the three changes that would lift your next score.</p>
+      <a class="btn ghost" href="/bid-review.html">Get a free bid review</a>
+    </div>
+    <div class="offer-card hot">
+      <h3>Want help bidding for one of these?</h3>
+      <p>We read the tender pack and write your quality answers, method statement and social value response, ready for you to check and submit.</p>
+      {offer}
+      <a class="btn" href="/prices.html">See Bid Draft prices</a>
+    </div>
+  </div>"""
+
+
+TIPS = """  <h2>How to win public sector cleaning contracts</h2>
+  <ol class="tips">
+    <li><strong>Read the scoring first.</strong> Most cleaning tenders are marked 40 to 60 per cent on quality. Find the questions with the most marks and plan your answers around the buyer's own words.</li>
+    <li><strong>Show a method, not a promise.</strong> Evaluators score what you'll actually do: frequencies, staffing hours, supervision, how you check quality and what happens when a cleaner is off sick.</li>
+    <li><strong>Get TUPE and mobilisation right.</strong> If staff transfer to you, explain how you'll consult them and keep the service running from day one.</li>
+    <li><strong>Make social value local.</strong> Commit to measurable things in the buyer's area, such as local hires, apprenticeships and paying the Real Living Wage.</li>
+  </ol>
+  <p>See how this looks in practice in our <a href="/sample-bid.html">model cleaning bid</a>.</p>"""
+
+
+def city_page(a, rows, updated):
+    city = [r for r in rows if in_city(r, a)]
+    near = [r for r in rows if r not in city and a["region"] and in_region(r, a)][:15]
+    n = len(city)
+    title = f"Cleaning Tenders in {a['name']} | Live Council & NHS Contracts | BidRobin"
+    if n:
+        desc = (f"{n} live public sector cleaning tender{'s' if n != 1 else ''} in {a['area']}, with buyer, value, "
+                f"closing date and official link. Updated every Monday. Free weekly email.")
+    else:
+        desc = (f"Live public sector cleaning tenders in {a['area']} and {a['region_name'] or 'nearby'}, with official "
+                f"links and closing dates. Updated every Monday. Free weekly email.")
+    others = " ".join(f'<a href="/cleaning-tenders/{o["slug"]}/">{esc(o["name"])}</a>'
+                      for o in AREAS if o is not a)
+    if city:
+        main_list = tender_list(city)
+    else:
+        main_list = (f'    <p class="empty">There are no open cleaning tenders in {esc(a["area"])} on Find a Tender or '
+                     f'Contracts Finder this week. New ones are published most weeks, so get the free Monday email '
+                     f'below to hear about the next one.</p>')
+    near_html = ""
+    if near:
+        near_html = f"""
+<section class="tint tsec">
+  <div class="wrap">
+    <h2 class="sub">More cleaning tenders across {esc(a['region_name'])}</h2>
+    <p>Within reach for many {esc(a['name'])} firms, especially if you already cover more than one town.</p>
+{tender_list(near)}
+  </div>
+</section>"""
+    if n:
+        count_line = (f"<strong>{n}</strong> open cleaning tender{'s' if n != 1 else ''} in {esc(a['area'])}"
+                      + (f", plus {len(near)} more across {esc(a['region_name'])}." if near else "."))
+    else:
+        count_line = (f"No open cleaning tenders in {esc(a['area'])} right now"
+                      + (f", but <strong>{len(near)}</strong> across {esc(a['region_name'])}." if near else "."))
+    faq = [
+        (f"Where are cleaning tenders in {a['name']} published?",
+         f"Public sector buyers in {a['area']} publish contracts on Find a Tender (above the procurement thresholds) "
+         f"and Contracts Finder (smaller contracts in England), and often on their own e-tendering portals too. "
+         f"This page pulls the live cleaning notices from both government services every Monday."),
+        (f"Who buys cleaning services in {a['name']}?",
+         f"Buyers include {a['buyers']}."),
+        ("Can a small cleaning company win these contracts?",
+         "Yes. Many are single-site or split into lots, and buyers must consider small firms. You'll usually need "
+         "public liability insurance, references from similar work and clear health and safety and COSHH policies."),
+    ]
+    jsonld = [{
+        "@context": "https://schema.org", "@type": "FAQPage",
+        "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": ans}} for q, ans in faq]},
+        {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "BidRobin", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 2, "name": "Cleaning tenders", "item": SITE + "/cleaning-tenders/"},
+            {"@type": "ListItem", "position": 3, "name": a["name"], "item": f"{SITE}/cleaning-tenders/{a['slug']}/"}]}]
+    faq_html = "\n".join(f"    <details><summary>{esc(q)}</summary><p>{esc(ans)}</p></details>" for q, ans in faq)
+    body = f"""<section class="page-head tsec">
+  <div class="wrap">
+    <p class="crumbs"><a href="/cleaning-tenders/">Cleaning tenders</a> / {esc(a['name'])}</p>
+    <h1>Cleaning tenders in {esc(a['name'])}</h1>
+    <p>Live public sector cleaning contracts in {esc(a['area'])}, from Find a Tender and Contracts Finder. Each one links to the official notice. Updated every Monday, last on {esc(updated)}.</p>
+    <p class="count">{count_line}</p>
+{main_list}
+  </div>
+</section>{near_html}
+<section class="tsec">
+  <div class="wrap two">
+    <div>
+      <h2>Cleaning contracts in {esc(a['name'])}</h2>
+      <p>{esc(a['note'])}</p>
+      <p>Buyers in the area include {esc(a['buyers'])}.</p>
+{TIPS}
+    </div>
+{signup('city-' + a['slug'])}
+  </div>
+</section>
+<section class="tint tsec">
+  <div class="wrap">
+{offers()}
+  </div>
+</section>
+<section class="tsec">
+  <div class="wrap">
+    <div class="faq">
+    <h2>Questions</h2>
+{faq_html}
+    </div>
+    <p class="other">Cleaning tenders in other cities: {others}. Or see <a href="/cleaning-tenders/">all live cleaning tenders in the UK</a>.</p>
+    <p class="disclaim">Tender details are summarised from Find a Tender and Contracts Finder under the Open Government Licence v3.0. Always check the official notice and tender documents before you bid. BidRobin is not the buyer and isn't connected to any of the organisations listed.</p>
+  </div>
+</section>"""
+    return page_shell(title, desc, f"/cleaning-tenders/{a['slug']}/", body, jsonld), n
+
+
+def hub_page(rows, counts, updated):
+    groups = {}
+    for r in rows:
+        groups.setdefault(region_of(r) or "UK", []).append(r)
+    order = [k for k in REGIONS if k in groups] + (["UK"] if "UK" in groups else [])
+    cities = "\n".join(
+        f'      <li><a href="/cleaning-tenders/{a["slug"]}/"><b>{esc(a["name"])}</b><span>{counts[a["slug"]]} open</span></a></li>'
+        for a in AREAS)
+    jump = " ".join(f'<a href="#{k.lower()}">{esc(REGIONS.get(k, "Several regions"))} ({len(groups[k])})</a>' for k in order)
+    sections = ""
+    for k in order:
+        name = REGIONS.get(k, "Across several regions")
+        sections += f"""
+    <h2 class="rhead" id="{k.lower()}">{esc(name)} <span>{len(groups[k])}</span></h2>
+{tender_list(groups[k])}"""
+    title = "Cleaning Tenders UK | Live Public Sector Cleaning Contracts | BidRobin"
+    desc = (f"{len(rows)} live UK public sector cleaning tenders from councils, NHS trusts, schools and housing "
+            f"associations, by city and region, with official links. Updated every Monday.")
+    jsonld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "BidRobin", "item": SITE + "/"},
+        {"@type": "ListItem", "position": 2, "name": "Cleaning tenders", "item": SITE + "/cleaning-tenders/"}]}
+    body = f"""<section class="page-head tsec">
+  <div class="wrap">
+    <h1>Live cleaning tenders in the UK</h1>
+    <p>Every open public sector cleaning contract we can find on Find a Tender and Contracts Finder, from councils, NHS trusts, schools, universities and housing associations. Updated every Monday, last on {esc(updated)}.</p>
+    <h2 class="qh">Cleaning tenders by city</h2>
+    <ul class="cities">
+{cities}
+    </ul>
+  </div>
+</section>
+<section class="tint tsec">
+  <div class="wrap">
+{offers()}
+  </div>
+</section>
+<section class="tsec">
+  <div class="wrap">
+    <h2>All {len(rows)} open cleaning tenders, by region</h2>
+    <p class="jump">{jump}</p>
+{sections}
+  </div>
+</section>
+<section class="tint tsec">
+  <div class="wrap two">
+    <div>
+{TIPS}
+    </div>
+{signup('cleaning-tenders-hub')}
+  </div>
+</section>
+<section class="tsec">
+  <div class="wrap">
+    <p class="disclaim">Tender details are summarised from Find a Tender and Contracts Finder under the Open Government Licence v3.0. Always check the official notice and tender documents before you bid. BidRobin is not the buyer and isn't connected to any of the organisations listed.</p>
+  </div>
+</section>"""
+    return page_shell(title, desc, "/cleaning-tenders/", body, jsonld)
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def sitemap(today):
+    pages = ["/"]
+    for fn in sorted(os.listdir(ROOT)):
+        if fn.endswith(".html") and fn != "index.html" and not fn.startswith(("thanks", "google", "questionnaire", "bid-draft-brief")):
+            pages.append("/" + fn)
+    pages += ["/cleaning-tenders/"] + [f"/cleaning-tenders/{a['slug']}/" for a in AREAS]
+    items = []
+    for p in pages:
+        weekly = p.startswith("/cleaning-tenders/")
+        lastmod = today if weekly else None
+        items.append("  <url><loc>" + SITE + p + "</loc>" + (f"<lastmod>{lastmod}</lastmod>" if lastmod else "")
+                     + f"<changefreq>{'weekly' if weekly else 'monthly'}</changefreq></url>")
+    write(os.path.join(ROOT, "sitemap.xml"),
+          '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+          + "\n".join(items) + "\n</urlset>\n")
+
+
+def build(state):
+    rows = live_tenders(state)
+    today = now_utc()
+    updated = f"{today.day} {today:%B %Y}"
+    counts = {}
+    for a in AREAS:
+        page, counts[a["slug"]] = city_page(a, rows, updated)
+        write(os.path.join(OUT_DIR, a["slug"], "index.html"), page)
+    write(os.path.join(OUT_DIR, "index.html"), hub_page(rows, counts, updated))
+    sitemap(today.strftime("%Y-%m-%d"))
+    print(f"Built {len(AREAS) + 1} pages from {len(rows)} live tenders: " +
+          ", ".join(f"{k} {v}" for k, v in counts.items()))
+
+
+def main():
+    state = {"tenders": {}}
+    if os.path.exists(DATA):
+        state = json.load(open(DATA, encoding="utf-8"))
+    if "--no-fetch" not in sys.argv:
+        fetch_fts(state)
+        try:
+            fetch_cf(state)
+        except Exception as e:  # Contracts Finder is a bonus; keep last week's on failure
+            print(f"Contracts Finder failed, keeping previous: {e}")
+        # Drop tenders that closed more than a week ago so the cache stays small.
+        cutoff = now_utc() - dt.timedelta(days=7)
+        state["tenders"] = {k: v for k, v in state["tenders"].items()
+                            if not v.get("end") or (parse_dt(v["end"]) or cutoff) >= cutoff
+                            or parse_dt(v.get("date")) >= now_utc() - dt.timedelta(days=LOOKBACK_DAYS)}
+        state["updated"] = now_utc().strftime("%Y-%m-%dT%H:%M:%SZ")
+        os.makedirs(os.path.dirname(DATA), exist_ok=True)
+        with open(DATA, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, indent=0, sort_keys=True)
+    build(state)
+
+
+if __name__ == "__main__":
+    main()

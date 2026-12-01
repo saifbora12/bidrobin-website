@@ -1,0 +1,949 @@
+{
+"cf": {
+"cf-0e6939b7-b31f-4804-b5c9-f9caf038d899": {
+"addr": {
+"postalCode": "BN7 3AE"
+},
+"buyer": "Plumpton College",
+"cpvs": [
+"90911200"
+],
+"cur": "GBP",
+"date": "2026-10-21T10:06:21+01:00",
+"deliv": [],
+"desc": "",
+"end": "2026-12-07T12:00:00Z",
+"id": "0e6939b7-b31f-4804-b5c9-f9caf038d899",
+"ocid": "cf-0e6939b7-b31f-4804-b5c9-f9caf038d899",
+"sme": true,
+"src": "cf",
+"status": "active",
+"title": "CA18588 - Provision of Internal Building Cleaning Services",
+"val": 1000000,
+"valGross": null
+},
+"cf-137f9a53-bd10-4b46-bead-5d4dc6a7948b": {
+"addr": {
+"postalCode": ""
+},
+"buyer": "Clearsprings Group (Ready Homes)",
+"cpvs": [
+"90000000"
+],
+"cur": "GBP",
+"date": "2026-12-01T13:20:02Z",
+"deliv": [
+"UKH"
+],
+"desc": "Clearsprings Ready Homes (CRH) is providing advance notice of an upcoming procurement opportunity for the provision of Cleaning Services and Oversized Household Items Waste Removal, including end of tenancy cleaning across its properties.",
+"end": "2026-12-31T00:00:00Z",
+"id": "137f9a53-bd10-4b46-bead-5d4dc6a7948b",
+"ocid": "cf-137f9a53-bd10-4b46-bead-5d4dc6a7948b",
+"sme": true,
+"src": "cf",
+"status": "active",
+"title": "End of Tenancy Cleaning Service & Oversized Household Items Waste Disposal (Clean & Clearance)",
+"val": 1,
+"valGross": null
+},
+"cf-1a9512f5-a1e3-4330-be0b-78ab283abacb": {
+"addr": {
+"postalCode": "M33 5BP"
+},
+"buyer": "The Dean Trust",
+"cpvs": [
+"90919300"
+],
+"cur": "GBP",
+"date": "2026-10-21T13:03:44+01:00",
+"deliv": [],
+"desc": "",
+"end": "2026-12-04T10:00:00Z",
+"id": "1a9512f5-a1e3-4330-be0b-78ab283abacb",
+"ocid": "cf-1a9512f5-a1e3-4330-be0b-78ab283abacb",
+"sme": true,
+"src": "cf",
+"status": "active",
+"title": "CA18592 - The Dean Trust Tender for Cleaning Services",
+"val": 4648437,
+"valGross": null
+},
+"cf-711c89b4-cdfe-4d69-8f30-1eab2de11ab5": {
+"addr": {
+"postalCode": "W3 9PP"
+},
+"buyer": "Twyford C of E Academies Trust",
+"cpvs": [
+"90911200"
+],
+"cur": "GBP",
+"date": "2026-12-01T15:51:09Z",
+"deliv": [],
+"desc": "Tender for new contract at all 4 of the Trust schools: Twyford C of E High School, William Perkin C of E High School, Ada Lovelace C of E High School and Ealing Fields High School.",
+"end": "2027-01-11T12:00:00Z",
+"id": "711c89b4-cdfe-4d69-8f30-1eab2de11ab5",
+"ocid": "cf-711c89b4-cdfe-4d69-8f30-1eab2de11ab5",
+"sme": true,
+"src": "cf",
+"status": "active",
+"title": "CA18722 - Twyford Church of England Academies Trust - Building Cleaning Tender",
+"val": 900000,
+"valGross": null
+},
+"cf-aa61d8bf-a6bc-4578-9c47-722945774723": {
+"addr": {
+"postalCode": "B4 7PS"
+},
+"buyer": "BMet College",
+"cpvs": [
+"90919300"
+],
+"cur": "GBP",
+"date": "2026-11-18T10:22:14Z",
+"deliv": [],
+"desc": "",
+"end": "2026-12-17T10:00:00Z",
+"id": "aa61d8bf-a6bc-4578-9c47-722945774723",
+"ocid": "cf-aa61d8bf-a6bc-4578-9c47-722945774723",
+"sme": true,
+"src": "cf",
+"status": "active",
+"title": "CA18695 - Birmingham Metropolitan College Tender for Cleaning Services Contract",
+"val": 2158665,
+"valGross": null
+}
+},
+"dead": [],
+"fts_from": "2026-12-01T17:00:00Z",
+"tenders": {
+"ocds-h6vhtk-069b91": {
+"addr": {
+"locality": "Wakefield",
+"postalCode": "WF1 2PF",
+"region": "UKE45"
+},
+"buyer": "Outwood Grange Academies Trust",
+"cpvs": [
+"85142300"
+],
+"cur": "GBP",
+"date": "2026-11-09T10:42:44Z",
+"deliv": [
+"UKC",
+"UKD",
+"UKE",
+"UKF"
+],
+"desc": "Outwood Grange Academies Trust is seeking a single contract with a reliable provider for complete washroom hygiene services across its academies.",
+"end": "2026-12-11T10:00:00Z",
+"id": "106067-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-069b91",
+"src": "fts",
+"status": "active",
+"title": "Provision of Washroom Services and Associated Consumables",
+"valGross": 594000
+},
+"ocds-h6vhtk-06a1b5": {
+"addr": {
+"locality": "Milton Keynes",
+"postalCode": "MK9 3EJ",
+"region": "UKJ12"
+},
+"buyer": "Milton Keynes City Council",
+"cpvs": [
+"39830000",
+"90910000",
+"90911200",
+"90919100",
+"90919200"
+],
+"cur": "GBP",
+"date": "2026-11-26T08:14:16Z",
+"deliv": [
+"UKJ12"
+],
+"desc": "Milton Keynes City Council are currently out to tender for the provision of Cleaning Services.",
+"end": "2026-12-15T12:00:00+00:00",
+"id": "111897-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-06a1b5",
+"src": "fts",
+"status": "active",
+"title": "Cleaning Services for Milton Keynes City Council",
+"val": 4500000,
+"valGross": 5400000
+},
+"ocds-h6vhtk-06b19c": {
+"addr": {
+"locality": "Belfast",
+"postalCode": "BT1 2NQ",
+"region": "UKN06"
+},
+"buyer": "the Education Authority",
+"cpvs": [
+"39811100",
+"39811110",
+"85142300",
+"90513000",
+"90900000"
+],
+"cur": "GBP",
+"date": "2026-11-19T10:57:10Z",
+"deliv": [
+"UKN0"
+],
+"desc": "The Education Authority (EA) invites tenders for the provision of Washroom Hygiene Services for a period of 5 years with the option to extend for any periods up to and including 24 months.",
+"end": "2026-12-03T15:00:00Z",
+"id": "109614-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-06b19c",
+"src": "fts",
+"status": "active",
+"title": "Washroom Hygiene Services",
+"val": 2183390,
+"valGross": 2620068
+},
+"ocds-h6vhtk-06dd87": {
+"addr": {
+"locality": "Huddersfield",
+"postalCode": "HD1 4ES",
+"region": "UKE44"
+},
+"buyer": "Greenhead College",
+"cpvs": [
+"90919300"
+],
+"cur": "GBP",
+"date": "2026-11-05T14:50:58Z",
+"deliv": [
+"UKE4"
+],
+"desc": "Provide a high standard of cleaning, delivered consistently with good quality assurance systems in place.",
+"end": "2027-01-11T10:00:00Z",
+"id": "105298-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-06dd87",
+"src": "fts",
+"status": "active",
+"title": "Invitation to Tender for the Management of the Cleaning Services at Greenhead College",
+"val": 0,
+"valGross": 0
+},
+"ocds-h6vhtk-06e7e0": {
+"addr": {
+"locality": "Gainsborough",
+"postalCode": "DN21 1GG",
+"region": "UKF30"
+},
+"buyer": "ACIS Group Limited",
+"cpvs": [
+"90911000"
+],
+"cur": "GBP",
+"date": "2026-11-16T16:34:43Z",
+"deliv": [
+"UKF3",
+"UKE3"
+],
+"desc": "Communal Cleaning Service for blocks and sheltered sites split into 3 Lots",
+"end": "2026-12-14T14:00:00Z",
+"id": "108644-2026",
+"lots": 3,
+"ocid": "ocds-h6vhtk-06e7e0",
+"src": "fts",
+"status": "active",
+"title": "Communal Cleaning Service for blocks and sheltered sites",
+"valGross": 1225000
+},
+"ocds-h6vhtk-07858e": {
+"addr": {
+"locality": "Walsall",
+"postalCode": "WS5 3HF",
+"region": "UKG38"
+},
+"buyer": "Loriners MAT (Park Hall Infant & Junior Schools)",
+"cpvs": [
+"90919300"
+],
+"cur": "GBP",
+"date": "2026-10-15T16:16:53+01:00",
+"deliv": [
+"UKG38"
+],
+"desc": "Cleaning services at Park Hall Junior Academy, Park Hall Infant Academy and the Trust's onsite offices in Walsall.",
+"end": "2027-03-05T12:00:00+00:00",
+"id": "097630-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07858e",
+"src": "fts",
+"status": "active",
+"title": "Loriners MAT (Park Hall Infant & Junior Schools) ~ Cleaning Tender",
+"valGross": 450000
+},
+"ocds-h6vhtk-0788c7": {
+"addr": {
+"locality": "Bristol",
+"postalCode": "BS6 6DT",
+"region": "UKK11"
+},
+"buyer": "Cotham School",
+"cpvs": [
+"90919300"
+],
+"cur": "GBP",
+"date": "2026-10-15T15:40:39+01:00",
+"deliv": [
+"UKK1"
+],
+"desc": "Cleaning services for Cotham School in Bristol, across two sites, tendered as one contract.",
+"end": "2027-02-26T12:00:00+00:00",
+"id": "097598-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-0788c7",
+"src": "fts",
+"status": "active",
+"title": "Cotham School ~ Cleaning Tender",
+"valGross": 1500000
+},
+"ocds-h6vhtk-078bd9": {
+"addr": {
+"locality": "Bradford",
+"postalCode": "BD11 1DR",
+"region": "UKE42"
+},
+"buyer": "Habinteg Housing Association Limited",
+"cpvs": [
+"77314000",
+"90911000"
+],
+"cur": "GBP",
+"date": "2026-11-12T18:13:32Z",
+"deliv": [
+"UKH"
+],
+"desc": "Habinteg Housing Association wishes to appoint one or more Supplier(s) to deliver communal cleaning, window cleaning and grounds maintenance services across its residential schemes in Central and East England.",
+"end": "2026-12-02T12:00:00Z",
+"id": "107780-2026",
+"lots": 4,
+"ocid": "ocds-h6vhtk-078bd9",
+"src": "fts",
+"status": "active",
+"title": "Procurement for Communal Cleaning, Grounds Maintenance and Window Cleaning in Central and East of England (Habinteg)(Split into Lots)",
+"valGross": 448285.99
+},
+"ocds-h6vhtk-078c38": {
+"addr": {
+"locality": "Bradford",
+"postalCode": "BD11 1DR",
+"region": "UKE42"
+},
+"buyer": "Habinteg Housing Association Limited",
+"cpvs": [
+"77314000",
+"90911000"
+],
+"cur": "GBP",
+"date": "2026-11-18T16:09:27Z",
+"deliv": [
+"UKC"
+],
+"desc": "Habinteg Housing Association wishes to appoint one or more Supplier(s) to deliver communal cleaning and grounds maintenance services across its residential schemes in Northeast England.",
+"end": "2026-12-02T12:00:00Z",
+"id": "109415-2026",
+"lots": 4,
+"ocid": "ocds-h6vhtk-078c38",
+"src": "fts",
+"status": "active",
+"title": "Procurement for Communal Cleaning and Grounds Maintenance in Northeast England (Habinteg)(Split into Lots)",
+"valGross": 394620.16
+},
+"ocds-h6vhtk-078c75": {
+"addr": {
+"locality": "Lewes",
+"postalCode": "BN7 3AE",
+"region": "UKJ22"
+},
+"buyer": "Plumpton College",
+"cpvs": [
+"90911200"
+],
+"cur": "GBP",
+"date": "2026-10-21T10:06:10+01:00",
+"deliv": [
+"UK"
+],
+"desc": "Provision of Internal Building Cleaning Services at Plumpton College",
+"end": "2026-12-07T12:00:00Z",
+"id": "099297-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-078c75",
+"src": "fts",
+"status": "active",
+"title": "Provision of Internal Building Cleaning Services",
+"val": 1000000,
+"valGross": 1200000
+},
+"ocds-h6vhtk-078ccf": {
+"addr": {
+"locality": "Sale",
+"postalCode": "M33 5BP",
+"region": "UKD34"
+},
+"buyer": "The Dean Trust",
+"cpvs": [
+"90919300"
+],
+"cur": "GBP",
+"date": "2026-10-21T13:03:31+01:00",
+"deliv": [
+"UK"
+],
+"desc": "The Dean Trust is a multi-academy trust with schools across Manchester, Trafford, Knowsley and Wigan. The Trust is seeking a contractor to provide regular and periodic cleaning across 11 of its schools.",
+"end": "2026-12-04T10:00:00Z",
+"id": "099465-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-078ccf",
+"src": "fts",
+"status": "active",
+"title": "The Dean Trust Tender for Cleaning Services",
+"val": 4648437,
+"valGross": 5578124.4
+},
+"ocds-h6vhtk-0795c9": {
+"addr": {
+"locality": "Glenrothes",
+"postalCode": "KY7 5LT",
+"region": "UKM72"
+},
+"buyer": "Fife Council",
+"cpvs": [
+"90911300"
+],
+"cur": "GBP",
+"date": "2026-11-30T10:25:49Z",
+"deliv": [
+"UKM72"
+],
+"desc": "Fife Council is seeking to establish a contract for the provision of the required goods and associated services, ensuring a reliable, cost-effective and high-quality solution that meets the Council’s operational requirements.",
+"end": "2026-12-02T12:00:00Z",
+"id": "112895-2026",
+"lots": 0,
+"ocid": "ocds-h6vhtk-0795c9",
+"src": "fts",
+"status": "active",
+"title": "Provision of Window Cleaning Services",
+"val": 280000
+},
+"ocds-h6vhtk-0796e8": {
+"addr": {
+"locality": "Eastleigh",
+"postalCode": "SO50 6AD",
+"region": "UKJ35"
+},
+"buyer": "The Swaythling Housing Society Ltd (Trading as Abri)",
+"cpvs": [
+"45452000",
+"90910000",
+"90911000",
+"90911300"
+],
+"cur": "GBP",
+"date": "2026-11-19T15:44:26Z",
+"deliv": [],
+"desc": "The purpose of this tender is to appoint a capable window cleaning operator to deliver and manage a fully managed window cleaning service across Abri's corporate offices and selected schemes.",
+"end": "2026-12-21T14:00:00+00:00",
+"id": "109893-2026",
+"lots": 4,
+"ocid": "ocds-h6vhtk-0796e8",
+"src": "fts",
+"status": "active",
+"title": "Window Cleaning Services",
+"val": 4151250,
+"valGross": 4981500
+},
+"ocds-h6vhtk-07b5fb": {
+"addr": {
+"locality": "Ashton-under-Lyne",
+"postalCode": "OL6 7AT",
+"region": "UKD35"
+},
+"buyer": "Jigsaw Homes Group",
+"cpvs": [
+"90911000"
+],
+"cur": "GBP",
+"date": "2026-11-06T09:10:28Z",
+"deliv": [
+"UKD",
+"UKF"
+],
+"desc": "Jigsaw Homes Group has three operational areas: Jigsaw Homes North (Lancashire, Merseyside, Cheshire, Greater Manchester), Jigsaw Homes Midlands (East Midlands) and Jigsaw Homes Tameside (Greater Manchester).",
+"end": "2026-12-04T12:00:00+00:00",
+"id": "105503-2026",
+"lots": 3,
+"ocid": "ocds-h6vhtk-07b5fb",
+"src": "fts",
+"status": "active",
+"title": "JHG - Window Cleaning Contract (Lot 1- North, Lot 2 - Tameside, Lot 3 - Midlands)",
+"val": 200000,
+"valGross": 240000
+},
+"ocds-h6vhtk-07b859": {
+"addr": {
+"locality": "Dover",
+"postalCode": "CT16 3PJ",
+"region": "UKJ44"
+},
+"buyer": "Dover District Council",
+"cpvs": [
+"90910000",
+"90911200"
+],
+"cur": "GBP",
+"date": "2026-11-10T11:15:01Z",
+"deliv": [
+"UKJ44"
+],
+"desc": "Cleaning the Council Office Building including staff toilets, kitchens, office areas, reception and meeting rooms.",
+"end": "2026-12-07T23:59:59+00:00",
+"id": "106567-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07b859",
+"src": "fts",
+"status": "active",
+"title": "Cleaning of Whitfield Offices Dover District Council",
+"val": 473000,
+"valGross": 576600
+},
+"ocds-h6vhtk-07b88c": {
+"addr": {
+"locality": "Carlisle",
+"postalCode": "CA1 1RD",
+"region": "UKD12"
+},
+"buyer": "Cumberland Council",
+"cpvs": [
+"90910000"
+],
+"cur": "GBP",
+"date": "2026-11-10T12:50:27Z",
+"deliv": [
+"UKD1"
+],
+"desc": "Cumberland Council requires a contract for the cleaning, decontamination and inspection of community equipment issued to individuals living in the community.",
+"end": "2026-12-07T12:00:00Z",
+"id": "106652-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07b88c",
+"src": "fts",
+"status": "active",
+"title": "Community Equipment Services (CES) Cleaning Contract",
+"val": 500000,
+"valGross": 600000
+},
+"ocds-h6vhtk-07b897": {
+"addr": {
+"locality": "Holywood",
+"postalCode": "BT18 0EU",
+"region": "UKN09"
+},
+"buyer": "National Museums Northern Ireland",
+"cpvs": [
+"90910000",
+"79993100"
+],
+"cur": "GBP",
+"date": "2026-11-10T13:35:38Z",
+"deliv": [],
+"desc": "National Museums Northern Ireland seeks to award a contract for the Provision of Cleaning Services to its four museums and two stores, including the Ulster Museum in Belfast.",
+"end": "2026-12-10T15:00:00+00:00",
+"id": "106679-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07b897",
+"src": "fts",
+"status": "active",
+"title": "ID 6841048 - DfC - The Provision of Cleaning Services to National Museums Northern Ireland",
+"val": 5000000,
+"valGross": 6000000
+},
+"ocds-h6vhtk-07b8f4": {
+"addr": {
+"locality": "Leicester",
+"postalCode": "LE1 7LT",
+"region": "UKF21"
+},
+"buyer": "Educo",
+"cpvs": [
+"90919300"
+],
+"cur": "GBP",
+"date": "2026-11-10T16:27:41Z",
+"deliv": [
+"UKI44"
+],
+"desc": "Educo Consultancy & Facilities Management are completing a competitive tendering procedure for the cleaning services on behalf of the Rathfern Primary School in the London Borough of Lewisham.",
+"end": "2026-12-15T12:00:00+00:00",
+"id": "106848-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07b8f4",
+"src": "fts",
+"status": "active",
+"title": "Rathfern Primary School - Cleaning Tender Apr27",
+"val": 280000,
+"valGross": 336000
+},
+"ocds-h6vhtk-07bad7": {
+"addr": {
+"locality": "Godalming",
+"postalCode": "GU7 1RS",
+"region": "UKJ25"
+},
+"buyer": "Godalming College",
+"cpvs": [
+"90919300"
+],
+"cur": "GBP",
+"date": "2026-11-12T15:22:26Z",
+"deliv": [
+"UKJ25"
+],
+"desc": "Godalming College Academy Trust is a sixth form college and single academy trust serving South West Surrey and the surrounding area.",
+"end": "2027-04-02T12:00:00+01:00",
+"id": "107666-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07bad7",
+"src": "fts",
+"status": "active",
+"title": "Godalming College ~ Cleaning Tender",
+"valGross": 1163250
+},
+"ocds-h6vhtk-07bb1e": {
+"addr": {
+"locality": "Skipton",
+"postalCode": "BD23 1QN",
+"region": "UKE22"
+},
+"buyer": "Northern Star Academies Trust",
+"cpvs": [
+"90919300"
+],
+"cur": "GBP",
+"date": "2026-11-27T11:04:40Z",
+"deliv": [
+"UKE41",
+"UKE22"
+],
+"desc": "The Northern Star Academies Trust have decided to tender their trust wide cleaning services contract to explore best value in contracted services. The successful contractor (s) will be responsible for the management of TUPE for the existing staff, day to day cleaning services across the schools.",
+"end": "2027-01-04T15:00:00Z",
+"id": "112487-2026",
+"lots": 3,
+"ocid": "ocds-h6vhtk-07bb1e",
+"src": "fts",
+"status": "active",
+"title": "Invitation to Tender for the Cleaning Services Contract at Northern Star Academies Trust",
+"val": 5000000,
+"valGross": 6000000
+},
+"ocds-h6vhtk-07bbe1": {
+"addr": {
+"locality": "Maidstone",
+"postalCode": "ME15 6JQ",
+"region": "UKJ45"
+},
+"buyer": "Maidstone Borough Council",
+"cpvs": [
+"90910000",
+"90919200"
+],
+"cur": "GBP",
+"date": "2026-11-13T15:10:33Z",
+"deliv": [
+"UKJ45"
+],
+"desc": "Maidstone Borough Council is inviting tenders from suitably qualified and experienced contractors for the provision of office cleaning services at various Council properties within Maidstone.",
+"end": "2026-12-18T12:00:00+00:00",
+"id": "108100-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07bbe1",
+"src": "fts",
+"status": "active",
+"title": "Office Cleaning Services",
+"val": 800000,
+"valGross": 960000
+},
+"ocds-h6vhtk-07bd29": {
+"addr": {
+"locality": "Glasgow",
+"postalCode": "G514EB",
+"region": "UKM82"
+},
+"buyer": "Southside Housing Association Ltd",
+"cpvs": [
+"90910000",
+"90911000",
+"90911100",
+"71421000",
+"77211500",
+"77310000"
+],
+"cur": "GBP",
+"date": "2026-11-16T17:11:56Z",
+"deliv": [
+"UKM82"
+],
+"desc": "The Contract will principally comprise landscape maintenance and common close cleaning services throughout Cardonald and Pollokshields.",
+"end": "2026-12-16T12:00:00Z",
+"id": "108677-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07bd29",
+"src": "fts",
+"status": "active",
+"title": "Landscape Maintenance and Common Close Cleaning Services Contract 2027-2029",
+"val": 1165000
+},
+"ocds-h6vhtk-07be1c": {
+"addr": {
+"locality": "Durham",
+"postalCode": "DH1 5WB",
+"region": "UKC14"
+},
+"buyer": "Durham County Council",
+"cpvs": [
+"79993100",
+"90911300"
+],
+"cur": "GBP",
+"date": "2026-11-18T08:23:43Z",
+"deliv": [
+"UKC14"
+],
+"desc": "Durham County Council requires a contract to be in place for the provision of window cleaning services across its estate. The Council currently has over 300 establishments that require a window cleaning service.",
+"end": "2026-12-16T10:00:00Z",
+"id": "109089-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07be1c",
+"src": "fts",
+"status": "active",
+"title": "Contract for the Provision of Window Cleaning Services across Durham County Council Premises",
+"val": 400000,
+"valGross": 480000
+},
+"ocds-h6vhtk-07be8a": {
+"addr": {
+"locality": "Oldham",
+"postalCode": "OL1 1HD",
+"region": "UKD37"
+},
+"buyer": "Oldham Metropolitan Borough Council",
+"cpvs": [
+"41000000",
+"50000000",
+"71317200",
+"90900000"
+],
+"cur": "GBP",
+"date": "2026-11-18T12:40:53Z",
+"deliv": [
+"UKD37"
+],
+"desc": "Provision of water quality and hygiene services for the control of Legionella and other water quality related bacterium along with required remedial actions across Council owned and managed assets, including schools, public buildings, and associated sites.",
+"end": "2027-01-15T12:00:00Z",
+"id": "109262-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07be8a",
+"src": "fts",
+"status": "active",
+"title": "Water Quality and Hygiene Services",
+"val": 150000,
+"valGross": 180000
+},
+"ocds-h6vhtk-07c082": {
+"addr": {
+"locality": "Kilmarnock",
+"postalCode": "KA3 7BU",
+"region": "UKM93"
+},
+"buyer": "East Ayrshire Council",
+"cpvs": [
+"90910000",
+"90911200"
+],
+"cur": "GBP",
+"date": "2026-11-20T14:32:02Z",
+"deliv": [
+"UKM93"
+],
+"desc": "General cleaning of the Kilmarnock Bus Station, KA1 1JU. The areas covered by this contract are all public areas including the passenger concourse, access routes, waiting room, disabled toilet and Shopmobility Office.",
+"end": "2026-12-21T12:00:00Z",
+"id": "110216-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07c082",
+"src": "fts",
+"status": "active",
+"title": "PS/26/172 - Kilmarnock Bus Station Cleaning",
+"val": 200000
+},
+"ocds-h6vhtk-07c09d": {
+"addr": {
+"locality": "Birmingham",
+"postalCode": "B4 7PS",
+"region": "UKG31"
+},
+"buyer": "BMet College",
+"cpvs": [
+"90919300"
+],
+"cur": "GBP",
+"date": "2026-11-20T15:30:25Z",
+"deliv": [
+"UK"
+],
+"desc": "Birmingham Metropolitan College (BMET) is a College offering a wide range of courses for people of all ages across seven campuses in Birmingham. They are seeking a contractor to provide cleaning services at 4 of their sites.",
+"end": "2026-12-17T10:00:00Z",
+"id": "110264-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07c09d",
+"src": "fts",
+"status": "active",
+"title": "Birmingham Metropolitan College Tender for Cleaning Services Contract",
+"val": 2158665,
+"valGross": 2590398
+},
+"ocds-h6vhtk-07c155": {
+"addr": {
+"locality": "Newquay",
+"postalCode": "TR7 1AF",
+"region": "UKK30"
+},
+"buyer": "Newquay Town Council",
+"cpvs": [
+"90600000",
+"92000000"
+],
+"cur": "GBP",
+"date": "2026-11-30T14:25:54Z",
+"deliv": [
+"UKK"
+],
+"desc": "The Council is seeking bids for the undertaking of cleaning, preparation and protective sealing of the concrete surfaces at Newquay Skatepark, Newquay, Cornwall.",
+"end": "2027-02-26T12:00:00Z",
+"id": "113093-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07c155",
+"src": "fts",
+"status": "active",
+"title": "Cleaning and Sealing of Concrete Waves Skatepark",
+"val": 7000,
+"valGross": 8400
+},
+"ocds-h6vhtk-07c18d": {
+"addr": {
+"locality": "Loughborough",
+"postalCode": "LE11 3TU",
+"region": "UKF22"
+},
+"buyer": "Loughborough University",
+"cpvs": [
+"90911000",
+"90911300"
+],
+"cur": "GBP",
+"date": "2026-11-23T15:26:44Z",
+"deliv": [
+"UKF2"
+],
+"desc": "The provision of window cleaning services across the Loughborough campus. This contract will be delivered across a diverse university estate, including residential accommodation, academic buildings, commercial facilities, bus shelters and sports venues.",
+"end": "2026-12-22T13:00:00+00:00",
+"id": "110693-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07c18d",
+"src": "fts",
+"status": "active",
+"title": "LU01066 The Provision of Window Cleaning Services",
+"val": 440000,
+"valGross": 528000
+},
+"ocds-h6vhtk-07c1c8": {
+"addr": {
+"locality": "Swanage",
+"postalCode": "BH19 2NZ",
+"region": "UKK25"
+},
+"buyer": "Swanage Town Council",
+"cpvs": [
+"90911000"
+],
+"cur": "GBP",
+"date": "2026-11-28T18:15:01Z",
+"deliv": [
+"UKK25"
+],
+"desc": "The Council invites response to this Invitation to Tender (ITT) from suitably qualified suppliers for the provision of cleaning services to the Council's public toilets.",
+"end": "2027-01-08T12:00:00Z",
+"id": "112827-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07c1c8",
+"src": "fts",
+"status": "active",
+"title": "Public Conveniences Cleaning and Securing Services Contract",
+"val": 475000,
+"valGross": 570000
+},
+"ocds-h6vhtk-07c367": {
+"addr": {
+"locality": "Darlington",
+"postalCode": "DL36HX",
+"region": "UKC13"
+},
+"buyer": "Synchronicity Care Ltd",
+"cpvs": [
+"90911200"
+],
+"cur": "GBP",
+"date": "2026-11-25T11:58:18Z",
+"deliv": [
+"UKC"
+],
+"desc": "Synchronicity Care Ltd require a supplier to provide a comprehensive office cleaning service to maintain a clean, safe, hygienic, and presentable environment at all designated premises.",
+"end": "2027-01-11T12:00:00Z",
+"id": "111575-2026",
+"lots": 1,
+"ocid": "ocds-h6vhtk-07c367",
+"src": "fts",
+"status": "active",
+"title": "Provision of Cleaning Contract for the Whitehouse",
+"val": 120000,
+"valGross": 144000
+},
+"ocds-h6vhtk-07c551": {
+"addr": {
+"locality": "Mansfield",
+"postalCode": "NG19 7BH",
+"region": "UKF15"
+},
+"buyer": "Mansfield District Council",
+"cpvs": [
+"90910000",
+"70333000",
+"98341000"
+],
+"cur": "GBP",
+"date": "2026-11-27T09:54:19Z",
+"deliv": [
+"UKF15"
+],
+"desc": "Nottinghamshire County Council is seeking tenders, on behalf of Mansfield District Council, for the provision of Cleaning, Property Clearance and Vulnerable Tenant Decant Services.",
+"end": "2027-01-08T12:00:00Z",
+"id": "112432-2026",
+"lots": 2,
+"ocid": "ocds-h6vhtk-07c551",
+"src": "fts",
+"status": "active",
+"title": "Cleaning, Property Clearance and Vulnerable Tenant Decant Service",
+"val": 320000,
+"valGross": 384000
+}
+},
+"updated": "2026-12-01T17:30:00Z"
+}
