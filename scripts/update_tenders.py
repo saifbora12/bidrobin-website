@@ -35,6 +35,7 @@ LOOKBACK_DAYS = 75
 CLEAN_WORDS = re.compile(r"\bcleaning\b|\bcleaners?\b|janitorial|window clean|washroom|hygiene services", re.I)
 NOT_SERVICES = re.compile(r"^supply\b|\bsupply and delivery\b|\b(supply of|purchase of|provision of cleaning (materials|products|consumables|equipment)|cleaning (materials|products|consumables|chemicals|equipment|machines?))\b", re.I)
 STANDING = re.compile(r"dynamic purchasing|\bDPS\b|framework agreement|approved list", re.I)
+GROUNDS_WORDS = re.compile(r"grounds? maintenance|grounds? care|grass[- ]cutting|grass cut|landscape maintenance|landscaping services|grounds services|gardening services|horticultur", re.I)
 EXCLUDE_WORDS = re.compile(r"legionella|water quality|drain|sewer|gully|gullies|street cleansing|road sweep|graffiti|asbestos|vehicle wash|duct", re.I)
 
 # ---------------------------------------------------------------- areas
@@ -183,6 +184,16 @@ def is_cleaning(title, desc, cpvs):
     return bool(CLEAN_WORDS.search(title)) and not NOT_SERVICES.search(title)
 
 
+def is_grounds(title, desc, cpvs):
+    """Grounds maintenance and grass cutting services (77310000 to 77320000)."""
+    title = title or ""
+    if STANDING.search(title) or re.search(r"\b(supply|purchase|lease|hire) of\b|machinery|mowers?\b|equipment|vehicle", title, re.I):
+        return False
+    if any(c.startswith(("7731", "7732")) for c in cpvs):
+        return True
+    return bool(GROUNDS_WORDS.search(title))
+
+
 def compact_fts(rel):
     """Reduce an OCDS release to the fields the pages use."""
     t = rel.get("tender") or {}
@@ -228,6 +239,8 @@ def fetch_fts(state):
     since = parse_dt(state.get("fts_from"))
     floor = now_utc() - dt.timedelta(days=LOOKBACK_DAYS)
     start = max(since - dt.timedelta(days=2), floor) if since else floor
+    if "grounds" not in (state.get("kinds") or []):
+        start = floor  # first run that keeps grounds tenders: look back the full window
     run_started = now_utc()
     url = f"{FTS_API}?limit=100&updatedFrom={start.strftime('%Y-%m-%dT%H:%M:%S')}"
     tenders, dead = state["tenders"], set(state.get("dead") or [])
@@ -246,31 +259,34 @@ def fetch_fts(state):
             if ocid in dead or not any(x in ("tender", "tenderUpdate") for x in tags):
                 continue
             c = compact_fts(rel)
-            if ocid in tenders or is_cleaning(c["title"], c["desc"], c["cpvs"]):
+            if ocid in tenders or is_cleaning(c["title"], c["desc"], c["cpvs"]) or is_grounds(c["title"], c["desc"], c["cpvs"]):
                 tenders[ocid] = merge(tenders.get(ocid), c)
         url = (j.get("links") or {}).get("next")
         if pages % 25 == 0:
             print(f"  {pages} pages, {len(tenders)} tenders kept", flush=True)
         time.sleep(1.0)
     state["fts_from"] = run_started.strftime("%Y-%m-%dT%H:%M:%SZ")
+    state["kinds"] = ["cleaning", "grounds"]
     state["dead"] = sorted(d for d in dead if d)[-20000:]
     print(f"Find a Tender done: {pages} pages", flush=True)
 
 
 CF_CPVS = ["90910000", "90911000", "90911100", "90911200", "90911300", "90919000",
            "90919100", "90919200", "90919300", "79993100"]
+GROUNDS_CF_CPVS = ["77310000", "77311000", "77312000", "77313000", "77314000", "77314100", "77320000"]
 
 
 def fetch_cf(state):
     found = {}
-    for crit in ({"cpvCodes": CF_CPVS}, {"keyword": "cleaning"}, {"keyword": "cleaners"}):
+    for crit in ({"cpvCodes": CF_CPVS}, {"keyword": "cleaning"}, {"keyword": "cleaners"},
+                 {"cpvCodes": GROUNDS_CF_CPVS}, {"keyword": "grounds maintenance"}, {"keyword": "grass cutting"}):
         body = {"searchCriteria": {"types": ["Contract"], "statuses": ["Open"], **crit}, "size": 1000}
         j = http_get_json(CF_API, data=json.dumps(body).encode())
         for n in j.get("noticeList") or []:
             found[n["item"]["id"]] = n["item"]
         time.sleep(2)
     state["cf"] = parse_cf(found.values())
-    print(f"Contracts Finder: {len(state['cf'])} open cleaning notices", flush=True)
+    print(f"Contracts Finder: {len(state['cf'])} open cleaning and grounds notices", flush=True)
 
 
 def parse_cf(items):
@@ -279,7 +295,7 @@ def parse_cf(items):
         title = html.unescape(it.get("title") or "")
         desc = html.unescape(it.get("description") or "")
         cpvs = (it.get("cpvCodesExtended") or it.get("cpvCodes") or "").replace(",", " ").split()
-        if not is_cleaning(title, desc, cpvs):
+        if not (is_cleaning(title, desc, cpvs) or is_grounds(title, desc, cpvs)):
             continue
         if STANDING.search(title) or STANDING.search(desc[:400]):
             continue  # standing supplier lists, not a contract to bid for this week
@@ -305,7 +321,8 @@ def norm(s):
     return re.sub(r"[^a-z0-9]", "", s.lower())[:60]
 
 
-def live_tenders(state):
+def live_tenders(state, kind="cleaning"):
+    match = is_grounds if kind == "grounds" else is_cleaning
     now = now_utc()
     dead = set(state.get("dead") or [])
     rows, seen = [], set()
@@ -324,8 +341,11 @@ def live_tenders(state):
         if any(d and not d.startswith("UK") for d in r.get("deliv") or []) and not any(
                 (d or "").startswith("UK") for d in r.get("deliv") or []):
             continue  # delivered overseas
-        if not is_cleaning(r.get("title"), r.get("desc"), r.get("cpvs") or []):
+        if not match(r.get("title"), r.get("desc"), r.get("cpvs") or []):
             continue
+        if kind == "grounds" and is_cleaning(r.get("title"), r.get("desc"), r.get("cpvs") or []) \
+                and not GROUNDS_WORDS.search(r.get("title") or ""):
+            continue  # a cleaning contract with a little gardening on the side
         k = norm(r.get("title")) + norm(r.get("buyer"))[:20]
         if k in seen:
             continue
@@ -471,11 +491,11 @@ def page_shell(title, desc, path, body, jsonld=None):
             f"{extra}{top}<main id=\"main\">\n{body}\n</main>{foot}")
 
 
-def signup(tag):
+def signup(tag, what="cleaning"):
     return f"""    <form class="cta-form" action="https://buttondown.com/api/emails/embed-subscribe/bidrobinuk" method="post" target="_blank">
       <input type="hidden" name="embed" value="1">
       <input type="hidden" name="tag" value="{tag}">
-      <h2 class="qh">Get new cleaning tenders every Monday, free</h2>
+      <h2 class="qh">Get new {what} tenders every Monday, free</h2>
       <p class="small">Five open public sector cleaning and facilities tenders, each with the buyer, value, closing date, official link and a one-line verdict on who it suits.</p>
       <label for="bd-email">Work email</label>
       <input id="bd-email" name="email" type="email" required autocomplete="email">
@@ -484,13 +504,13 @@ def signup(tag):
     </form>"""
 
 
-def offers():
+def offers(what="cleaning"):
     offer = ("<p><strong>Launch offer:</strong> our first 3 clients pay £595 for their first Bid Draft instead of £850. "
              "Same scope, first draft in 3 working days, one per firm.</p>") if LAUNCH_OFFER else \
         "<p>Bid Drafts are from £850 per tender, with a first draft in 3 working days.</p>"
     return f"""  <div class="offer-grid">
     <div class="offer-card">
-      <h3>Lost a cleaning tender?</h3>
+      <h3>Lost a {what} tender?</h3>
       <p>Send us the bid and we'll email a free one-page note on where the marks went and the three changes that would lift your next score.</p>
       <a class="btn ghost" href="/bid-review.html">Get a free bid review</a>
     </div>
@@ -634,6 +654,10 @@ def hub_page(rows, counts, updated):
     <ul class="cities">
 {cities}
     </ul>
+    <h2 class="qh">By type of contract</h2>
+    <ul class="cities">
+{services_html(rows)}
+    </ul>
   </div>
 </section>
 <section class="tint tsec">
@@ -664,6 +688,148 @@ def hub_page(rows, counts, updated):
     return page_shell(title, desc, "/cleaning-tenders/", body, jsonld)
 
 
+SERVICES = [
+    dict(slug="window-cleaning", path="/cleaning-tenders/window-cleaning/", name="Window cleaning", tile="Windows",
+         filt=re.compile(r"window|glazing|high[- ]level clean|cladding clean", re.I),
+         h1="Window cleaning tenders in the UK",
+         title="Window Cleaning Tenders UK | Live Council & Housing Contracts | BidRobin",
+         intro="Live public sector window cleaning contracts from councils, housing associations, NHS trusts, schools and universities, from Find a Tender and Contracts Finder.",
+         note="Window cleaning contracts are often let by housing associations and councils across many blocks or sites, and they're usually split into lots by area. That makes them a good first public sector contract for a local window cleaning firm. Buyers will look for working at height method statements, water-fed pole or access equipment, insurance, and how you'll report missed or extra cleans.",
+         faq=[("Who buys window cleaning services?",
+               "Housing associations and councils are the biggest buyers, for blocks of flats, sheltered housing and offices. NHS trusts, universities, colleges and schools also tender window and high-level cleaning."),
+              ("What do window cleaning tenders ask for?",
+               "Expect questions on working at height, risk assessments, equipment such as water-fed poles or access platforms, staff training, how you schedule and evidence each clean, and complaints. Most also ask for public liability insurance of at least £5m and references."),
+              ("Can a small window cleaning firm win these?",
+               "Yes. Many housing and council contracts are split into lots by area, and buyers must consider small firms. A clear method, good references and local cover score well.")]),
+    dict(slug="school-cleaning", path="/cleaning-tenders/school-cleaning/", name="School and college cleaning", tile="Schools",
+         filt=re.compile(r"school|academ|college|sixth form|primary|educat|learning|universit|\bMAT\b", re.I),
+         h1="School and college cleaning tenders in the UK",
+         title="School Cleaning Tenders UK | Live Academy & College Contracts | BidRobin",
+         intro="Live cleaning contracts from academy trusts, schools, colleges and universities, from Find a Tender and Contracts Finder.",
+         note="Schools, academy trusts and colleges re-tender cleaning every three to five years, often through frameworks such as CPC or ESPO with a mini competition. Most expect term-time and holiday deep-clean plans, DBS-checked staff, safeguarding training and a plan for keeping the current cleaners under TUPE.",
+         faq=[("When do schools tender their cleaning?",
+               "Most school and academy contracts start in April or September, so tenders tend to appear four to six months before. Many run for three years with an option to extend."),
+              ("What do school cleaning tenders ask for?",
+               "Expect questions on safeguarding and DBS checks, term-time and holiday cleaning, TUPE, supervision and quality checks, COSHH, and social value such as local jobs. Price is usually 40 to 60 per cent of the score."),
+              ("Can a small cleaning company win a school contract?",
+               "Yes. Single schools and small trusts often prefer a local firm that can show steady staffing and a named supervisor.")]),
+]
+
+GROUNDS_TIPS = """  <h2>How to win public sector grounds maintenance contracts</h2>
+  <ol class="tips">
+    <li><strong>Price the schedule, not the site.</strong> Most grounds tenders come with a schedule of rates or a cutting schedule. Price every line and show how many visits you've allowed for.</li>
+    <li><strong>Show your seasonal plan.</strong> Evaluators want to see grass cutting frequencies, hedge and shrub work, leaf clearance and winter work set out month by month.</li>
+    <li><strong>Cover safety and the environment.</strong> Explain your risk assessments, PA1/PA6 spraying certificates, machinery checks, and how you'll protect wildlife and cut chemical use.</li>
+    <li><strong>Make social value local.</strong> Parish and town councils, schools and housing associations score local jobs, apprentices and community volunteering.</li>
+  </ol>"""
+
+
+def grouped(rows):
+    groups = {}
+    for r in rows:
+        groups.setdefault(region_of(r) or "UK", []).append(r)
+    order = [k for k in REGIONS if k in groups] + (["UK"] if "UK" in groups else [])
+    out = ""
+    for k in order:
+        out += f"""
+    <h2 class="rhead" id="{k.lower()}">{esc(REGIONS.get(k, "Across several regions"))} <span>{len(groups[k])}</span></h2>
+{tender_list(groups[k])}"""
+    return out
+
+
+def services_html(rows):
+    out = [f'      <li><a href="{s["path"]}"><b>{esc(s["tile"])}</b><span>{len([r for r in rows if s["filt"].search(r.get("title") or "")])} open</span></a></li>'
+           for s in SERVICES]
+    out.append('      <li><a href="/grounds-maintenance-tenders/"><b>Grounds</b><span>View</span></a></li>')
+    return "\n".join(out)
+
+
+def see_also(here):
+    links = [("/cleaning-tenders/", "all live cleaning tenders by city")]
+    links += [(s["path"], s["name"].lower() + " tenders") for s in SERVICES]
+    links += [("/grounds-maintenance-tenders/", "grounds maintenance tenders")]
+    links = [f'<a href="{p}">{esc(t)}</a>' for p, t in links if p != here]
+    return ", ".join(links[:-1]) + " and " + links[-1]
+
+
+def topic_page(path, crumb, h1, title, intro, note, faq, rows, updated, what, tag, tips, empty):
+    n = len(rows)
+    desc = (f"{n} live UK public sector {what} tender{'s' if n != 1 else ''}, with buyer, value, closing date and "
+            f"official link. Updated every Monday. Free weekly email.") if n else \
+        f"Live UK public sector {what} tenders with official links and closing dates. Updated every Monday. Free weekly email."
+    faq_html = "\n".join(f"    <details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>" for q, a in faq)
+    jsonld = [{"@context": "https://schema.org", "@type": "FAQPage",
+               "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
+              {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+                  {"@type": "ListItem", "position": 1, "name": "BidRobin", "item": SITE + "/"}] + crumb[1]}]
+    listing = grouped(rows) if rows else f'    <p class="empty">{esc(empty)}</p>'
+    count = f'<p class="count"><strong>{n}</strong> open {esc(what)} tender{"s" if n != 1 else ""} this week.</p>' if n else ""
+    body = f"""<section class="page-head tsec">
+  <div class="wrap">
+    <p class="crumbs">{crumb[0]}</p>
+    <h1>{esc(h1)}</h1>
+    <p>{esc(intro)} Each one links to the official notice. Updated every Monday, last on {esc(updated)}.</p>
+    {count}
+{listing}
+  </div>
+</section>
+<section class="tsec">
+  <div class="wrap two">
+    <div>
+      <h2>About these contracts</h2>
+      <p>{esc(note)}</p>
+{tips}
+    </div>
+{signup(tag, "cleaning and facilities" if what == "grounds maintenance" else "cleaning")}
+  </div>
+</section>
+<section class="tint tsec">
+  <div class="wrap">
+{offers(what)}
+  </div>
+</section>
+<section class="tsec">
+  <div class="wrap">
+    <div class="faq">
+    <h2>Questions</h2>
+{faq_html}
+    </div>
+    <p class="other">See also: {see_also(path)}.</p>
+    <p class="disclaim">Tender details are summarised from Find a Tender and Contracts Finder under the Open Government Licence v3.0. Always check the official notice and tender documents before you bid. BidRobin is not the buyer and isn't connected to any of the organisations listed.</p>
+  </div>
+</section>"""
+    return page_shell(title, desc, path, body, jsonld)
+
+
+def service_page(s, rows, updated):
+    sel = [r for r in rows if s["filt"].search(r.get("title") or "")]
+    crumb = (f'<a href="/cleaning-tenders/">Cleaning tenders</a> / {esc(s["name"])}',
+             [{"@type": "ListItem", "position": 2, "name": "Cleaning tenders", "item": SITE + "/cleaning-tenders/"},
+              {"@type": "ListItem", "position": 3, "name": s["name"], "item": SITE + s["path"]}])
+    return topic_page(s["path"], crumb, s["h1"], s["title"], s["intro"], s["note"], s["faq"], sel, updated,
+                      s["name"].lower(), "service-" + s["slug"], TIPS,
+                      f"There are no open {s['name'].lower()} tenders on Find a Tender or Contracts Finder this week. "
+                      f"New ones are published most weeks, so get the free Monday email below to hear about the next one.")
+
+
+def grounds_page(rows, updated):
+    crumb = ('<a href="/">BidRobin</a> / Grounds maintenance tenders',
+             [{"@type": "ListItem", "position": 2, "name": "Grounds maintenance tenders", "item": SITE + "/grounds-maintenance-tenders/"}])
+    faq = [("Who buys grounds maintenance services?",
+            "Parish, town and district councils, housing associations, academy trusts, colleges, NHS trusts and fire and police services all tender grounds maintenance, grass cutting and landscaping."),
+           ("What do grounds maintenance tenders ask for?",
+            "Expect a schedule of rates or cutting schedule to price, plus questions on seasonal work plans, staffing and machinery, health and safety, spraying certificates, environmental care and social value. Most ask for public liability insurance and references."),
+           ("Can a small grounds maintenance firm win these?",
+            "Yes. Parish and town council contracts are often small enough for a local firm, and larger buyers usually split work into lots by area.")]
+    return topic_page("/grounds-maintenance-tenders/", crumb, "Grounds maintenance tenders in the UK",
+                      "Grounds Maintenance Tenders UK | Live Council & Housing Contracts | BidRobin",
+                      "Live public sector grounds maintenance, grass cutting and landscaping contracts from councils, housing associations, schools and NHS trusts, from Find a Tender and Contracts Finder.",
+                      "Parish and town councils, housing associations and academy trusts re-tender grounds maintenance every three to five years, usually over the winter so a new contractor can start in spring. Many are small enough for a local firm, and they reward a clear seasonal plan, reliable crews and good local references.",
+                      faq, rows, updated, "grounds maintenance", "grounds-maintenance", GROUNDS_TIPS,
+                      "There are no open grounds maintenance tenders on Find a Tender or Contracts Finder this week. "
+                      "Most are published between November and March, so check back next Monday.")
+
+
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -676,9 +842,10 @@ def sitemap(today):
         if fn.endswith(".html") and fn != "index.html" and not fn.startswith(("thanks", "google", "questionnaire", "bid-draft-brief")):
             pages.append("/" + fn)
     pages += ["/cleaning-tenders/"] + [f"/cleaning-tenders/{a['slug']}/" for a in AREAS]
+    pages += [s["path"] for s in SERVICES] + ["/grounds-maintenance-tenders/"]
     items = []
     for p in pages:
-        weekly = p.startswith("/cleaning-tenders/")
+        weekly = p.startswith(("/cleaning-tenders/", "/grounds-maintenance-tenders/"))
         lastmod = today if weekly else None
         items.append("  <url><loc>" + SITE + p + "</loc>" + (f"<lastmod>{lastmod}</lastmod>" if lastmod else "")
                      + f"<changefreq>{'weekly' if weekly else 'monthly'}</changefreq></url>")
@@ -696,8 +863,12 @@ def build(state):
         page, counts[a["slug"]] = city_page(a, rows, updated)
         write(os.path.join(OUT_DIR, a["slug"], "index.html"), page)
     write(os.path.join(OUT_DIR, "index.html"), hub_page(rows, counts, updated))
+    for s in SERVICES:
+        write(os.path.join(ROOT, s["path"].strip("/"), "index.html"), service_page(s, rows, updated))
+    grounds = live_tenders(state, "grounds")
+    write(os.path.join(ROOT, "grounds-maintenance-tenders", "index.html"), grounds_page(grounds, updated))
     sitemap(today.strftime("%Y-%m-%d"))
-    print(f"Built {len(AREAS) + 1} pages from {len(rows)} live tenders: " +
+    print(f"Built {len(AREAS) + 4} pages from {len(rows)} live cleaning and {len(grounds)} grounds tenders: " +
           ", ".join(f"{k} {v}" for k, v in counts.items()))
 
 
