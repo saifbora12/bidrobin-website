@@ -2,7 +2,7 @@ name: Update cleaning tender pages
 
 on:
   schedule:
-    - cron: "15 4 * * 1"   # Mondays 04:15 UTC, before the 7am newsletter
+    - cron: "17 18 * * 0"  # Sundays 18:17 UTC. GitHub often starts scheduled runs hours late, so this leaves time before the Monday 05:23 Tender Radar and 7am newsletter
   workflow_dispatch:
   push:
     branches: [main]
