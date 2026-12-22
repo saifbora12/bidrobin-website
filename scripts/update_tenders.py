@@ -460,7 +460,7 @@ def tender_card(r):
     soon = f'<span class="pill maybe">Closes in {days} day{"s" if days != 1 else ""}</span>' if days < 10 else \
         '<span class="pill go">Open</span>'
     s = summary(r)
-    return f"""      <li class="item">
+    return f"""      <li class="item" id="t-{esc(r['id'])}">
         <h3>{esc(r['title'])}</h3>{soon}
         <div class="meta">{esc(r.get('buyer'))} &nbsp;|&nbsp; {esc(where(r))} &nbsp;|&nbsp; {esc(money(r))} &nbsp;|&nbsp; Closes {esc(fmt_date(r['end']))}</div>
         {f'<p class="why">{esc(s)}</p>' if s else ''}
