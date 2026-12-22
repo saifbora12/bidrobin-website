@@ -175,6 +175,8 @@
   .crumbs a{color:#5E6B74}
   .count{font-size:1.05rem;margin:18px 0 6px}
   .tlist{list-style:none;margin:18px 0 0;padding:6px 22px 10px;background:#fff;border:1px solid var(--rule);border-radius:6px}
+  .tlist .item{scroll-margin-top:90px}
+  .tlist .item:target{background:#FBEFE0;box-shadow:0 0 0 12px #FBEFE0;border-radius:2px}
   .tlist .item h3{font-size:1.02rem;margin:0}
   .tlist .src{grid-column:1/-1;font-size:.9rem;font-weight:700;color:var(--robin-dark)}
   .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
