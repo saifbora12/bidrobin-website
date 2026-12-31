@@ -36,7 +36,7 @@ CLEAN_WORDS = re.compile(r"\bcleaning\b|\bcleaners?\b|janitorial|window clean|wa
 NOT_SERVICES = re.compile(r"^supply\b|\bsupply and delivery\b|\b(supply of|purchase of|provision of cleaning (materials|products|consumables|equipment)|cleaning (materials|products|consumables|chemicals|equipment|machines?))\b", re.I)
 STANDING = re.compile(r"dynamic purchasing|\bDPS\b|framework agreement|approved list", re.I)
 GROUNDS_WORDS = re.compile(r"grounds? maintenance|grounds? care|grass[- ]cutting|grass cut|landscape maintenance|landscaping services|grounds services|gardening services|horticultur", re.I)
-EXCLUDE_WORDS = re.compile(r"legionella|water quality|drain|sewer|gully|gullies|street cleansing|road sweep|graffiti|asbestos|vehicle wash|duct", re.I)
+EXCLUDE_WORDS = re.compile(r"legionella|water quality|drain|sewer|gully|gullies|street cleansing|road sweep|graffiti|asbestos|vehicle wash|duct|decontamination|sterile services", re.I)
 
 # ---------------------------------------------------------------- areas
 # nuts: delivery (or buyer) NUTS codes that count as the city.
@@ -830,6 +830,156 @@ def grounds_page(rows, updated):
                       "Most are published between November and March, so check back next Monday.")
 
 
+# ---------------------------------------------------------------- contract values page
+VALUES_PATH = "/cleaning-contract-values/"
+# Overseas and whole-estate deals would distort a guide for UK cleaning firms.
+NOT_TYPICAL = re.compile(r"British Council|Foreign, Commonwealth", re.I)
+BUYER_TYPES = [
+    ("Schools, academy trusts and colleges", re.compile(r"school|academ|college|educat|learning|\bMAT\b", re.I)),
+    ("Universities", re.compile(r"universit", re.I)),
+    ("Housing associations", re.compile(r"housing|homes|abri\b|gentoo", re.I)),
+    ("Councils", re.compile(r"council|city region", re.I)),
+]
+
+
+def buyer_type(r):
+    return next((n for n, rx in BUYER_TYPES if rx.search(r.get("buyer") or "")), "NHS, police, government and other")
+
+
+def pounds(v):
+    if v >= 1_000_000:
+        return f"£{v / 1_000_000:.1f}".rstrip("0").rstrip(".") + "m"
+    return f"£{round(v, -3):,.0f}"
+
+
+def median(xs):
+    xs = sorted(xs)
+    m = len(xs) // 2
+    return xs[m] if len(xs) % 2 else (xs[m - 1] + xs[m]) / 2
+
+
+def recent_notices(state):
+    """Every UK cleaning notice in the cache, open or recently closed, once each."""
+    out, seen = [], set()
+    for r in list(state["tenders"].values()) + list((state.get("cf") or {}).values()):
+        title, buyer = r.get("title") or "", r.get("buyer") or ""
+        if not is_cleaning(title, r.get("desc"), r.get("cpvs") or []) or NOT_TYPICAL.search(buyer):
+            continue
+        k = norm(title) + norm(buyer)[:20]
+        if k not in seen:
+            seen.add(k)
+            out.append(r)
+    return out
+
+
+def value_of(r):
+    try:
+        v = float(r.get("val") or 0)
+    except (TypeError, ValueError):
+        return None
+    return v if 1 < v < 20_000_000 else None  # above this they are multi-service estate deals
+
+
+def values_page(state, rows, updated):
+    seen = recent_notices(state)
+    vals = [v for v in map(value_of, seen) if v]
+    if len(vals) < 20:
+        return None  # too few to say anything useful; keep last week's page
+    n, mid = len(vals), median(vals)
+    pct = lambda k, of: f"{round(100 * k / of)}%"
+    bands = [("Under £100,000", 0, 1e5), ("£100,000 to £249,999", 1e5, 2.5e5), ("£250,000 to £499,999", 2.5e5, 5e5),
+             ("£500,000 to £999,999", 5e5, 1e6), ("£1m and over", 1e6, 1e12)]
+    band_rows = "\n".join(
+        f"      <tr><td>{b}</td><td>{sum(lo <= v < hi for v in vals)}</td><td>{pct(sum(lo <= v < hi for v in vals), n)}</td></tr>"
+        for b, lo, hi in bands)
+    types = {}
+    for r in seen:
+        if value_of(r):
+            types.setdefault(buyer_type(r), []).append(value_of(r))
+    type_rows = "\n".join(
+        f"      <tr><td>{esc(t)}</td><td>{len(v)}</td><td>{pounds(median(v))}</td></tr>"
+        for t, v in sorted(types.items(), key=lambda x: -len(x[1])) if len(v) >= 5)
+    windows = []
+    for r in seen:
+        end, start = parse_dt(r.get("end")), parse_dt(r.get("first") or r.get("date"))
+        if end and start and 0 < (end - start).days < 180:
+            windows.append((end - start).days)
+    window = round(median(windows)) if windows else 30
+    ends = [parse_dt(r["end"]) for r in seen if parse_dt(r.get("end"))]
+    noon = pct(sum(e.hour == 12 and e.minute == 0 for e in ends), len(ends)) if ends else ""
+    small = sorted((r for r in rows if value_of(r) and value_of(r) < 500_000 and not NOT_TYPICAL.search(r.get("buyer") or "")),
+                   key=value_of)[:6]
+    under = pct(sum(v < 2.5e5 for v in vals), n)
+    hidden = pct(sum(not r.get("val") or float(r["val"]) <= 1 for r in seen), len(seen))
+    title = "How Much Are Public Sector Cleaning Contracts Worth? Live UK Figures | BidRobin"
+    desc = (f"The middle UK public cleaning contract is worth about {pounds(mid)} in total, from {n} recent notices with a "
+            f"published value. Bands, buyers and closing times, updated weekly.")
+    faq = [("How much is a public sector cleaning contract worth?",
+            f"The middle value is about {pounds(mid)} over the whole contract, based on {n} UK cleaning notices with a published value (updated {updated}). {under} were under £250,000."),
+           ("Is that the value per year?",
+            "Usually not. Buyers normally publish the total for the whole contract, often including possible extensions. Divide by the full length in the notice, extensions included, to get a yearly figure."),
+           ("How long do you get to bid for a cleaning tender?",
+            f"About {window} days is typical between the notice we first see and the closing date. {noon} of these tenders closed at exactly 12 noon, so plan to submit the day before.")]
+    jsonld = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "BidRobin", "item": SITE + "/"},
+        {"@type": "ListItem", "position": 2, "name": "Cleaning contract values", "item": SITE + VALUES_PATH}]}]
+    faq_html = "\n".join(f"    <details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>" for q, a in faq)
+    small_html = f"""
+<section class="tint tsec">
+  <div class="wrap">
+    <h2 class="sub">Smaller cleaning contracts open now</h2>
+    <p>The lowest-value open tenders with a published figure, all under £500,000 in total.</p>
+{tender_list(small)}
+    <p class="other"><a href="/cleaning-tenders/">See all {len(rows)} open cleaning tenders</a></p>
+  </div>
+</section>""" if small else ""
+    body = f"""<section class="page-head tsec">
+  <div class="wrap">
+    <p class="crumbs"><a href="/">BidRobin</a> / Cleaning contract values</p>
+    <h1>How much are public sector cleaning contracts worth?</h1>
+    <p><strong>The middle UK public sector cleaning contract is worth about {pounds(mid)} in total.</strong> That covers the whole contract, not one year. {under} were under £250,000. We worked this out from {n} recent cleaning notices that published a value. Last updated {esc(updated)}.</p>
+  </div>
+</section>
+<section class="tsec">
+  <div class="wrap two">
+    <div>
+      <h2>Contracts by total value</h2>
+      <table class="data">
+      <thead><tr><th scope="col">Total value</th><th scope="col">Contracts</th><th scope="col">Share</th></tr></thead>
+      <tbody>
+{band_rows}
+      </tbody></table>
+      <h2>Middle value by type of buyer</h2>
+      <table class="data">
+      <thead><tr><th scope="col">Buyer</th><th scope="col">Contracts</th><th scope="col">Middle value</th></tr></thead>
+      <tbody>
+{type_rows}
+      </tbody></table>
+      <h2>What this means for a small firm</h2>
+      <ul class="tips">
+        <li><strong>Turn the total into a yearly figure.</strong> £600,000 over three years with a two-year extension is £120,000 a year, not £600,000.</li>
+        <li><strong>Don't skip notices without a value.</strong> {hidden} of the cleaning notices we saw didn't give one. Ask the buyer through their portal.</li>
+        <li><strong>Move quickly.</strong> You typically get about {window} days, and {noon} of these tenders closed at exactly 12 noon.</li>
+      </ul>
+      <h2>How we work this out</h2>
+      <p>We read the cleaning notices on Find a Tender and Contracts Finder every week. These figures use the {len(seen)} we hold from roughly the last {LOOKBACK_DAYS} days, open or closed, apart from ones since awarded or cancelled. We use the value the buyer published, which may or may not include VAT and extensions. We leave out overseas work and deals of £20m or more. It's a snapshot of a small number of contracts, so treat it as a guide, not a price list.</p>
+    </div>
+{signup('contract-values')}
+  </div>
+</section>{small_html}
+<section class="tsec">
+  <div class="wrap">
+    <div class="faq">
+    <h2>Questions</h2>
+{faq_html}
+    </div>
+    <p class="other">See also: <a href="/bid-writing-cost.html">what a bid writer costs for a cleaning tender</a> and <a href="/cleaning-tender-alerts.html">cleaning tender alert services compared</a>.</p>
+    <p class="disclaim">Source: Find a Tender and Contracts Finder, under the Open Government Licence v3.0. Analysis by BidRobin. You're welcome to quote these figures with a link to this page.</p>
+  </div>
+</section>"""
+    return page_shell(title, desc, VALUES_PATH, body, jsonld)
+
+
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -842,10 +992,10 @@ def sitemap(today):
         if fn.endswith(".html") and fn != "index.html" and not fn.startswith(("thanks", "google", "questionnaire", "bid-draft-brief")):
             pages.append("/" + fn)
     pages += ["/cleaning-tenders/"] + [f"/cleaning-tenders/{a['slug']}/" for a in AREAS]
-    pages += [s["path"] for s in SERVICES] + ["/grounds-maintenance-tenders/"]
+    pages += [s["path"] for s in SERVICES] + ["/grounds-maintenance-tenders/", VALUES_PATH]
     items = []
     for p in pages:
-        weekly = p.startswith(("/cleaning-tenders/", "/grounds-maintenance-tenders/"))
+        weekly = p.startswith(("/cleaning-tenders/", "/grounds-maintenance-tenders/", VALUES_PATH))
         lastmod = today if weekly else None
         items.append("  <url><loc>" + SITE + p + "</loc>" + (f"<lastmod>{lastmod}</lastmod>" if lastmod else "")
                      + f"<changefreq>{'weekly' if weekly else 'monthly'}</changefreq></url>")
@@ -867,6 +1017,9 @@ def build(state):
         write(os.path.join(ROOT, s["path"].strip("/"), "index.html"), service_page(s, rows, updated))
     grounds = live_tenders(state, "grounds")
     write(os.path.join(ROOT, "grounds-maintenance-tenders", "index.html"), grounds_page(grounds, updated))
+    values = values_page(state, rows, updated)
+    if values:
+        write(os.path.join(ROOT, "cleaning-contract-values", "index.html"), values)
     sitemap(today.strftime("%Y-%m-%d"))
     print(f"Built {len(AREAS) + 4} pages from {len(rows)} live cleaning and {len(grounds)} grounds tenders: " +
           ", ".join(f"{k} {v}" for k, v in counts.items()))
