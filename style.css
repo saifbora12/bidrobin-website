@@ -204,3 +204,7 @@
   @media (max-width:560px){.tlist{padding:4px 14px 8px}.item{grid-template-columns:1fr}.item .pill{justify-self:start}}
   h2.sub{margin-bottom:10px}
   .faq h2{margin-bottom:16px}
+  table.data{width:100%;border-collapse:collapse;margin:14px 0 34px;background:#fff;border:1px solid var(--rule);font-size:.95rem}
+  table.data th,table.data td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--rule)}
+  table.data th{color:var(--navy);background:var(--mist)}
+  .scroll{overflow-x:auto}.scroll table.data{min-width:680px}
